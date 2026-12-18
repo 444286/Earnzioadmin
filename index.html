@@ -49,6 +49,8 @@ button{font-family:inherit}
 .go .btnSpin{display:none;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
 .go.loading .btnSpin{display:inline-block}
 .go.loading{opacity:1}
+.connecting{display:none;align-items:center;justify-content:center;gap:12px;width:100%;max-width:380px;min-height:52px;padding:15px;border-radius:12px;background:var(--accent);color:#fff;font-size:16px}
+.connecting .bigSpin{width:20px;height:20px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* ---------- Feedback / Terms pages ---------- */
@@ -170,6 +172,10 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
       <span class="btnSpin"></span>
       <span id="goTxt">Start chatting</span>
     </button>
+    <div class="connecting" id="connecting">
+      <span class="bigSpin"></span>
+      <span>Start chatting...</span>
+    </div>
   </div>
 </div>
 
@@ -355,11 +361,9 @@ function updateIdBoxVisibility() {
 }
 
 // ---------- Start button loading state ----------
-function setGoLoading(on, text) {
-  const b = $('goBtn');
-  b.disabled = on;
-  b.classList.toggle('loading', on);
-  $('goTxt').textContent = on ? (text || 'একটু অপেক্ষা করুন...') : 'Start chatting';
+function setGoLoading(on) {
+  $('goBtn').style.display = on ? 'none' : '';
+  $('connecting').style.display = on ? 'flex' : 'none';
 }
 function withTimeout(p, ms) {
   return Promise.race([
@@ -576,7 +580,7 @@ async function start() {
     }
   }
 
-  setGoLoading(true, 'সংযোগ হচ্ছে...');
+  setGoLoading(true);
   try {
     await withTimeout(ensureAuth(), START_TIMEOUT_MS);
     const ban = await withTimeout(db.ref('bans/' + uid).once('value'), START_TIMEOUT_MS);
