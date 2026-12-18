@@ -1,134 +1,95 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="bn">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Two Strangers - Rajshahi</title>
+<title>Two Strangers</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <style>
-:root{--bg:#f4f7f5;--card:#fff;--text:#1d2a22;--muted:#66756b;--brand:#20b27a;--red:#e5484d;--me:#20b27a;--them:#e6ece8;--border:#dbe3de}
-body.dark{--bg:#0c1410;--card:#15201b;--text:#e8f2ec;--muted:#8aa096;--them:#1f2e27;--border:#22332b}
+:root{--bg:#0d1410;--card:#14201a;--fg:#e8f3ee;--muted:#22302a;--accent:#1f8f63;--line:#2d4a3c;--danger:#7a2e2e;--sub:#9fb8ab}
+body.light{--bg:#f3f7f5;--card:#ffffff;--fg:#14201a;--muted:#e2ebe6;--accent:#1f8f63;--line:#c9d9d0;--danger:#c0504d;--sub:#4b6358}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,"Noto Sans Bengali",sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-.hidden{display:none!important}
-.wrap{max-width:460px;margin:0 auto;padding:16px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;margin-top:12px}
-.btn{width:100%;padding:14px;border:0;border-radius:12px;background:var(--brand);color:#fff;font-size:16px;font-weight:600;cursor:pointer}
-.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
-.btn:disabled{opacity:.5;cursor:default}
-input[type=text]{width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);font-size:16px}
-.rule{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);font-size:14px}
-.rule:last-child{border:0}
-.tag{background:var(--bg);color:var(--brand);font-size:11px;font-weight:700;padding:3px 6px;border-radius:6px;white-space:nowrap;height:fit-content}
-.seg{display:flex;gap:8px;margin-top:8px}
-.seg button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);cursor:pointer}
-.seg button.on{border-color:var(--brand);color:var(--brand)}
-.footer{text-align:center;color:var(--muted);font-size:12px;margin-top:14px}
-#chat{display:flex;flex-direction:column;height:100vh;height:100dvh}
-.top{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
-#log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:6px}
-.msg{max-width:78%;padding:8px 12px;border-radius:14px;word-wrap:break-word;white-space:pre-wrap}
-.msg.me{align-self:flex-end;background:var(--me);color:#fff}
-.msg.them{align-self:flex-start;background:var(--them)}
-.tick{display:block;font-size:10px;opacity:.8;text-align:right;margin-top:2px}
-.sys{align-self:center;color:var(--muted);font-size:13px;text-align:center}
-.typing{font-size:12px;color:var(--muted);padding:0 14px 6px;min-height:18px}
-.bar{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border)}
-.bar input{flex:1}
-.bar .btn{width:auto;padding:12px 14px}
-.menu{position:fixed;top:56px;right:10px;background:var(--card);border:1px solid var(--border);border-radius:12px;display:flex;flex-direction:column;min-width:200px;z-index:5}
-.menu button{background:none;border:0;padding:12px 14px;text-align:left;color:var(--text);font-size:15px;cursor:pointer}
-.menu button.danger{color:var(--red)}
-#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#222;color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;display:none;z-index:9}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex;flex-direction:column}
+header{padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:6px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#status{font-size:14px}
+#typing{font-size:12px;color:var(--sub);min-height:16px}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.hbtn{background:var(--muted);color:var(--fg);border:none;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:13px}
+.hbtn.red{background:var(--danger);color:#fff}
+.hbtn.accent{background:var(--accent);color:#fff}
+#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+#start h1{margin:0;font-size:22px}
+.box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6}
+.regions{display:flex;gap:8px;margin:8px 0}
+.regions label{flex:1;border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center;cursor:pointer}
+.regions input{display:none}
+.regions input:checked + span{color:var(--accent);font-weight:bold}
+.go{background:var(--accent);color:#fff;border:none;padding:14px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer}
+#chat{flex:1;display:none;flex-direction:column;min-height:0}
+#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:75%;padding:8px 12px;border-radius:12px;word-wrap:break-word;color:#fff}
+.me{align-self:flex-end;background:var(--accent)}
+.them{align-self:flex-start;background:#4a5d54}
+.sys{align-self:center;opacity:.6;font-size:13px;text-align:center;color:var(--fg)}
+#inputbar{display:none;gap:8px;padding:12px;background:var(--card)}
+#txt{flex:1;padding:12px;border-radius:20px;border:none;background:var(--muted);color:var(--fg);font-size:15px;min-width:0}
+#inputbar button{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:0 18px;font-size:15px;cursor:pointer}
 </style>
 </head>
 <body>
 
-<!-- Landing -->
-<section id="landing" class="wrap">
-  <div class="card" style="margin-top:40px;text-align:center">
-    <div style="font-size:14px;color:var(--muted)">Two Strangers</div>
-    <h1>Talk to one random stranger.</h1>
-    <p style="color:var(--muted)">Text only. No signup. <b id="onlineLanding">0</b> online</p>
-    <button class="btn" id="goRules">Start chatting</button>
-    <button class="btn ghost" id="themeBtn" style="margin-top:10px">Dark / Light</button>
-    <p class="footer">Chats are deleted when they end.</p>
+<div id="start">
+  <h1>Talk to one random stranger</h1>
+  <div class="box">
+    <b>নিয়মাবলী</b><br>
+    • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
+    • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
+    • কোনো যৌন বিষয়বস্তু নয়<br>
+    • কোনো link, ফোন নম্বর বা email নয়<br>
+    • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
+    • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।
   </div>
-</section>
-
-<!-- Before you start -->
-<section id="rules" class="wrap hidden">
-  <div class="card">
-    <h2 style="margin-top:0">Before you start</h2>
-    <div class="rule"><span class="tag">AGE 18</span>Boyosh 18 ba tar beshi hote hobe.</div>
-    <div class="rule"><span class="tag">RESPECT</span>Harassment, threat, bullying ba hate chalbe na.</div>
-    <div class="rule"><span class="tag">CLEAN</span>Sexual content pathano ba chaona jabe na.</div>
-    <div class="rule"><span class="tag">PRIVATE</span>Phone number, link ba social media id share korben na.</div>
-    <div class="rule"><span class="tag">NO SPAM</span>Ads, scam ba selling nishiddho.</div>
-    <div class="rule"><span class="tag">REPORT</span>Rule bhangle report korun.</div>
-    <p class="footer">Chats are deleted when they end. Reported chats are saved for review.</p>
-  </div>
-
-  <div class="card">
-    <div>Who do you want to meet?</div>
-    <div class="seg">
-      <button id="modeWW" class="on">🌍 Worldwide</button>
-      <button id="modeBD">🇧🇩 Only Bangladesh</button>
+  <div class="box">
+    <b>কাদের সাথে কথা বলতে চান?</b>
+    <div class="regions">
+      <label><input type="radio" name="region" value="world"><span>🌍 Worldwide</span></label>
+      <label><input type="radio" name="region" value="bd" checked><span>🇧🇩 Only Bangladesh</span></label>
     </div>
   </div>
+  <label class="box" style="display:flex;gap:8px;align-items:center">
+    <input type="checkbox" id="agree"> আমি ১৮+ এবং নিয়মে সম্মত
+  </label>
+  <button class="go" onclick="start()">Start chatting</button>
+</div>
 
-  <div class="card">
-    <div id="idBlock">
-      <label>Rajshahi College Student ID</label>
-      <input type="text" id="studentId" inputmode="numeric" placeholder="Student ID" style="margin:8px 0">
-      <small style="color:var(--muted)">Ekbar dile ei browser e permanently login thakbe. ID kothao save hobe na.</small>
+<div id="chat">
+  <header>
+    <div class="top">
+      <span id="status">অপেক্ষা করা হচ্ছে...</span>
+      <div class="acts">
+        <button class="hbtn" id="themeBtn" onclick="toggleTheme()">🌙</button>
+        <button class="hbtn" id="soundBtn" onclick="toggleSound()">🔊</button>
+      </div>
     </div>
-    <label style="display:flex;gap:8px;margin:14px 0;font-size:14px">
-      <input type="checkbox" id="ageOk">
-      <span>I am 18 or older and agree to the rules.</span>
-    </label>
-    <button class="btn" id="startBtn">Start chatting</button>
-    <button class="btn ghost" id="backBtn" style="margin-top:8px">Back</button>
-  </div>
-</section>
-
-<!-- Chat -->
-<section id="chat" class="hidden">
-  <div class="top">
-    <div>
-      <b>Chatting with a stranger</b>
-      <div style="font-size:12px;color:var(--muted)"><span id="status">Ready</span> · <span id="online">0</span> online</div>
+    <div id="typing"></div>
+    <div class="acts">
+      <button class="hbtn accent" onclick="endChat()">Next</button>
+      <button class="hbtn" onclick="saveChat()">Save</button>
+      <button class="hbtn" onclick="blockPartner()">Block</button>
+      <button class="hbtn red" onclick="reportChat()">Report</button>
     </div>
-    <button class="btn ghost" id="menuBtn" style="width:auto;padding:6px 12px">⋮</button>
-  </div>
+  </header>
+  <div id="messages"></div>
+  <form id="inputbar">
+    <input id="txt" autocomplete="off" placeholder="Message লিখুন..." maxlength="500">
+    <button type="submit">➤</button>
+  </form>
+</div>
 
-  <div id="menu" class="menu hidden">
-    <button id="endBtn">End chat</button>
-    <button id="reportBtn" class="danger">Report stranger</button>
-    <button id="blockBtn" class="danger">Block stranger</button>
-    <button id="darkBtn">Dark / Light</button>
-  </div>
-
-  <div id="log"></div>
-  <div class="typing" id="typing"></div>
-
-  <div class="bar">
-    <button class="btn" id="nextBtn">Next</button>
-    <input type="text" id="msg" maxlength="500" placeholder="Type a message" disabled>
-    <button class="btn" id="sendBtn" disabled>➤</button>
-  </div>
-</section>
-
-<div id="toast"></div>
-
-<script type="module">
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {
-  getDatabase, ref, set, get, push, update, remove, onValue, onChildAdded, onChildChanged,
-  onDisconnect, runTransaction, query, limitToLast
-} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-// ===== 1. Firebase config: apnar project er value boshan =====
+<script>
 const firebaseConfig = {
   apiKey: "AIzaSyB4krkb2_IZ2MhGyyylHWK2hOfhEn5cuQQ",
   authDomain: "earnzio-ce8d8.firebaseapp.com",
@@ -138,404 +99,289 @@ const firebaseConfig = {
   messagingSenderId: "382701659383",
   appId: "1:382701659383:web:f0f512b494aa147dc59ff2"
 };
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+const TS = firebase.database.ServerValue.TIMESTAMP;
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const db = getDatabase(app);
-
-// ===== 2. State & helpers =====
-const $ = id => document.getElementById(id);
-const show = (id, on = true) => $(id).classList.toggle("hidden", !on);
-
-let me = null;
-let verified = false;
-let country = "";
-let mode = "worldwide";
-let chatId = null;
-let attachedId = null;
-let partnerId = null;
+let uid = null, region = 'bd';
+let roomId = null, partnerUid = null, msgRef = null, typingRef = null;
+let queueCb = null, queueRef = null, userRoomRef = null;
+let lastSent = 0, typingTimer = null;
 let blocked = new Set();
-let waitOff = null;
-let presenceOff = null;
-let chatOffs = [];
-let lastSent = 0;
-let lastNext = 0;
-let typingTimeout = null;
+let chatLog = [];
+let soundOn = localStorage.getItem('sound') !== 'off';
 
-function toast(t) {
-  const el = $("toast");
-  el.textContent = t;
-  el.style.display = "block";
-  clearTimeout(el._t);
-  el._t = setTimeout(() => (el.style.display = "none"), 2200);
-}
-function setStatus(t) { $("status").textContent = t; }
-function setInputs(on) { $("msg").disabled = !on; $("sendBtn").disabled = !on; }
-function sys(t) {
-  const d = document.createElement("div");
-  d.className = "sys";
-  d.textContent = t;
-  $("log").appendChild(d);
-}
-function ticks(s) { return s === "seen" ? "✓✓ seen" : s === "delivered" ? "✓✓" : "✓"; }
-function hideMenu() { $("menu").classList.add("hidden"); }
+const $ = id => document.getElementById(id);
+const BAD = /(https?:\/\/|www\.|\.(com|net|org|xyz|bd|me|io)\b|\d{7,}|@)/i;
 
-// ===== 3. Theme =====
-function applyTheme() {
-  document.body.classList.toggle("dark", localStorage.getItem("theme") !== "light");
+// ---------- Theme & Sound ----------
+if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
+function updateThemeBtn() {
+  $('themeBtn').textContent = document.body.classList.contains('light') ? '🌙' : '☀️';
 }
 function toggleTheme() {
-  localStorage.setItem("theme", document.body.classList.contains("dark") ? "light" : "dark");
-  applyTheme();
-  hideMenu();
+  document.body.classList.toggle('light');
+  localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
+  updateThemeBtn();
 }
-applyTheme();
-$("themeBtn").onclick = toggleTheme;
-$("darkBtn").onclick = toggleTheme;
-
-// ===== 4. Landing / rules / mode =====
-$("goRules").onclick = () => { show("landing", false); show("rules"); };
-$("backBtn").onclick = () => { show("rules", false); show("landing"); };
-
-function setMode(m) {
-  mode = m;
-  $("modeWW").classList.toggle("on", m === "worldwide");
-  $("modeBD").classList.toggle("on", m === "bd");
+function updateSoundBtn() { $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
+function toggleSound() {
+  soundOn = !soundOn;
+  localStorage.setItem('sound', soundOn ? 'on' : 'off');
+  updateSoundBtn();
 }
-$("modeWW").onclick = () => setMode("worldwide");
-$("modeBD").onclick = () => setMode("bd");
-
-// ===== 5. Auth + presence + auto login =====
-onAuthStateChanged(auth, async user => {
-  if (!user) { await signInAnonymously(auth); return; }
-  if (me === user.uid) return;
-  me = user.uid;
-
-  const pRef = ref(db, `presence/${me}`);
-  onDisconnect(pRef).remove();
-  await set(pRef, true);
-
-  onValue(ref(db, "presence"), s => {
-    $("online").textContent = s.size;
-    $("onlineLanding").textContent = s.size;
-  });
-
-  // Auto login: ager ekbar ID diye thakle users/{uid} thake, tai ID gate skip
-  const u = await get(ref(db, `users/${me}`));
-  if (u.exists()) {
-    verified = true;
-    country = u.val().country || "";
-  }
-  $("idBlock").classList.toggle("hidden", verified);
-});
-
-// ===== 6. One-time student ID entry =====
-async function verifyStudent(id) {
-  if (!/^\d{6,12}$/.test(id)) { toast("Valid student ID din"); return false; }
+function beep() {
+  if (!soundOn) return;
   try {
-    let c = "";
-    try {
-      const res = await fetch("/api/country");
-      if (res.ok) c = (await res.json()).country || "";
-    } catch (e) { /* country na pele BD mode ta shudhu kaj korbe na */ }
-
-    country = c;
-    await set(ref(db, `users/${me}`), { verified: true, country, joinedAt: Date.now() });
-    verified = true;
-    $("idBlock").classList.add("hidden");
-    return true;
-  } catch (e) {
-    toast("Save hoyni, abar try korun");
-    return false;
-  } finally {
-    $("studentId").value = "";
-  }
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    const ctx = new Ctx();
+    const o = ctx.createOscillator();
+    o.frequency.value = 660;
+    o.connect(ctx.destination);
+    o.start();
+    o.stop(ctx.currentTime + 0.12);
+  } catch (e) {}
 }
+updateThemeBtn();
+updateSoundBtn();
 
-// ===== 7. Start =====
-$("startBtn").onclick = async () => {
-  if (!$("ageOk").checked) return toast("18+ confirm korun");
-  if (!me) return toast("Ektu wait korun, connecting...");
+// ---------- Chat UI ----------
+function addMsg(text, cls) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + cls;
+  d.textContent = text;
+  $('messages').appendChild(d);
+  $('messages').scrollTop = 1e9;
+}
+function chat(text, who) {
+  addMsg(text, who === 'me' ? 'me' : 'them');
+  chatLog.push((who === 'me' ? 'আমি: ' : 'Stranger: ') + text);
+}
+function sys(t) {
+  $('messages').appendChild(Object.assign(document.createElement('div'), { className: 'sys', textContent: t }));
+  $('messages').scrollTop = 1e9;
+  chatLog.push('* ' + t);
+}
+function setStatus(t) { $('status').textContent = t; }
 
-  const ban = await get(ref(db, `bans/${me}`));
-  if (ban.exists()) return toast("Apnar account ban kora hoyeche");
-
-  if (!verified) {
-    const ok = await verifyStudent($("studentId").value.trim());
-    if (!ok) return;
-  }
-  if (mode === "bd" && country !== "BD") {
-    return toast("Only Bangladesh mode e shudhu BD theke join korte paren");
-  }
-
-  show("rules", false);
-  show("chat");
-  startSearch();
-};
-
-// ===== 8. Matching (atomic queue) =====
-async function startSearch() {
-  $("log").innerHTML = "";
-  setInputs(false);
-  setStatus("Searching...");
-  sys("Stranger khuja hochche...");
-
-  const [b1, b2, uc] = await Promise.all([
-    get(ref(db, `blocks/${me}`)),
-    get(ref(db, `blockedBy/${me}`)),
-    get(ref(db, `userChat/${me}`))
+// ---------- Block list ----------
+async function loadBlocks() {
+  const [a, b] = await Promise.all([
+    db.ref('blocks/' + uid).once('value'),
+    db.ref('blockedBy/' + uid).once('value')
   ]);
-  blocked = new Set([...Object.keys(b1.val() || {}), ...Object.keys(b2.val() || {})]);
-
-  // Purono chat pointer thakle seta check kore niye nicchi, na thakle muche felchi
-  if (uc.exists()) {
-    const exists = await get(ref(db, `chats/${uc.val()}`));
-    if (exists.exists()) return attachChat(uc.val());
-    await remove(ref(db, `userChat/${me}`));
-  }
-
-  // Partner pele userChat/{me} e chatId ashbe, sheta listen korchi
-  if (waitOff) waitOff();
-  waitOff = onValue(ref(db, `userChat/${me}`), s => {
-    if (s.exists()) attachChat(s.val());
-  });
-
-  await joinQueue();
+  blocked = new Set([...Object.keys(a.val() || {}), ...Object.keys(b.val() || {})]);
 }
 
-// Queue pura node ekbar e transaction e update hoy.
-// Queue te kew thakle se partner hobe, na thakle ami queue te dhukbo.
-// Dui jon ekshathe click korleo Firebase serialize kore, tai double-match hobe na.
-async function joinQueue(attempt = 0) {
+// ---------- Start ----------
+async function start() {
+  if (!$('agree').checked) { alert('১৮+ এবং নিয়মে সম্মত হতে হবে'); return; }
+  region = document.querySelector('input[name=region]:checked').value;
+  $('start').style.display = 'none';
+  $('chat').style.display = 'flex';
+  $('inputbar').style.display = 'flex';
+
+  const cred = await auth.signInAnonymously();
+  uid = cred.user.uid;
+
+  const ban = await db.ref('bans/' + uid).once('value');
+  if (ban.exists()) { alert('আপনাকে ban করা হয়েছে'); location.reload(); return; }
+
+  listenUserRoom();
+  enterQueue();
+}
+
+function listenUserRoom() {
+  userRoomRef = db.ref('userRoom/' + uid);
+  userRoomRef.on('value', snap => {
+    const val = snap.val();
+    if (val && !roomId) joinRoom(val);
+    else if (!val && roomId) leftByPartner();
+  });
+}
+
+async function enterQueue() {
+  await loadBlocks();
+  setStatus('Stranger খোঁজা হচ্ছে...');
+  $('messages').innerHTML = '';
+  $('typing').textContent = '';
+  chatLog = [];
+
+  const me = db.ref(`queue/${region}/${uid}`);
+  me.set({ ts: TS });
+  me.onDisconnect().remove();
+
+  if (queueCb) queueRef.off('value', queueCb);
+  queueRef = db.ref(`queue/${region}`);
+  queueCb = snap => {
+    if (!roomId && snap.hasChild(uid)) tryMatch();
+  };
+  queueRef.on('value', queueCb);
+}
+
+async function tryMatch() {
+  if (roomId) return;
   let partner = null;
-
-  const res = await runTransaction(ref(db, `queue/${mode}`), cur => {
-    const q = cur ? { ...cur } : {};
+  const res = await queueRef.transaction(q => {
     partner = null;
-
-    // Sobcheye purono (joinedAt sobcheye chhoto) waiting user ke pick korbo
-    let best = null;
-    for (const uid of Object.keys(q)) {
-      if (uid === me || blocked.has(uid)) continue;
-      if (!best || (q[uid].joinedAt || 0) < (q[best].joinedAt || 0)) best = uid;
-    }
-
-    if (best) {
-      partner = best;
-      delete q[best];
-    } else {
-      q[me] = { joinedAt: Date.now(), country };
-    }
+    if (!q || !q[uid]) return;
+    const others = Object.keys(q).filter(k => k !== uid && !blocked.has(k));
+    if (!others.length) return;
+    partner = others[Math.floor(Math.random() * others.length)];
+    delete q[uid];
+    delete q[partner];
     return q;
   });
 
-  if (!res.committed) {
-    if (attempt < 5) return setTimeout(() => joinQueue(attempt + 1), 400);
-    return toast("Connect hocche na, abar Next chapun");
+  if (res.committed && partner) {
+    const roomRef = db.ref('rooms').push();
+    const id = roomRef.key;
+    await roomRef.set({ members: { [uid]: true, [partner]: true }, createdAt: TS });
+    await db.ref('userRoom/' + partner).set(id);
+    await db.ref('userRoom/' + uid).set(id);
   }
-
-  if (partner) return createChat(partner);
-
-  // Ami queue te ache, disconnect hole nijer entry automatically muche jabe
-  onDisconnect(ref(db, `queue/${mode}/${me}`)).remove();
 }
 
-async function createChat(partner) {
-  const id = push(ref(db, "chats")).key;
-  // Sob write ekshathe jabe (multi-path update), half-created chat thakbe na
-  await update(ref(db), {
-    [`chats/${id}`]: { users: { [me]: true, [partner]: true }, createdAt: Date.now() },
-    [`userChat/${me}`]: id,
-    [`userChat/${partner}`]: id
-  });
-  attachChat(id);
-}
+async function joinRoom(id) {
+  roomId = id;
+  if (queueCb) queueRef.off('value', queueCb);
+  db.ref(`queue/${region}/${uid}`).remove();
 
-// ===== 9. Chat =====
-function attachChat(id) {
-  if (attachedId === id) return;
-  if (waitOff) { waitOff(); waitOff = null; }
-  detachChat();
+  const mem = await db.ref(`rooms/${id}/members`).once('value');
+  partnerUid = Object.keys(mem.val() || {}).find(k => k !== uid) || null;
 
-  chatId = id;
-  attachedId = id;
-  $("log").innerHTML = "";
-  sys("You are now chatting with a stranger. Say hi!");
-  setStatus("Connected");
-  setInputs(true);
-  onDisconnect(ref(db, `chats/${id}/typing/${me}`)).remove();
+  db.ref('userRoom/' + uid).onDisconnect().remove();
+  if (partnerUid) db.ref('userRoom/' + partnerUid).onDisconnect().remove();
+  db.ref('rooms/' + id).onDisconnect().remove();
+  db.ref(`rooms/${id}/typing/${uid}`).onDisconnect().remove();
 
-  // Chat ace kina ebong partner ke khuje ber kora
-  chatOffs.push(onValue(ref(db, `chats/${id}`), s => {
-    if (attachedId !== id) return;
-    if (!s.exists()) return partnerLeft();
-    const users = s.val().users || {};
-    partnerId = Object.keys(users).find(u => u !== me) || null;
+  $('messages').innerHTML = '';
+  chatLog = [];
+  setStatus('Stranger connected 🟢');
+  sys('আপনি একজন stranger এর সাথে যুক্ত হয়েছেন। সতর্ক থাকুন।');
+  beep();
 
-    // Partner er presence watch: se disconnect hole auto next
-    if (partnerId && !presenceOff) {
-      presenceOff = onValue(ref(db, `presence/${partnerId}`), ps => {
-        if (!ps.exists() && attachedId === id) partnerLeft();
-      });
-    }
-  }, () => { if (attachedId === id) partnerLeft(); }));
-
-  const msgRef = query(ref(db, `chats/${id}/messages`), limitToLast(200));
-
-  chatOffs.push(onChildAdded(msgRef, s => {
-    if (attachedId !== id) return;
+  msgRef = db.ref(`rooms/${id}/messages`);
+  msgRef.on('child_added', s => {
     const m = s.val();
-    if (m.from === me) return addMsg(m.text, "me", s.key, m.status);
+    if (m.from !== uid) beep();
+    chat(m.text, m.from === uid ? 'me' : 'them');
+  });
 
-    addMsg(m.text, "them");
-    const status = document.visibilityState === "visible" ? "seen" : "delivered";
-    update(ref(db, `chats/${id}/messages/${s.key}`), { status }).catch(() => {});
-  }));
-
-  chatOffs.push(onChildChanged(msgRef, s => {
-    if (attachedId !== id || s.val().from !== me) return;
-    const el = document.querySelector(`[data-key="${s.key}"] .tick`);
-    if (el) el.textContent = ticks(s.val().status);
-  }));
-
-  chatOffs.push(onValue(ref(db, `chats/${id}/typing`), s => {
-    if (attachedId !== id) return;
-    const t = s.val() || {};
-    $("typing").textContent = Object.keys(t).some(k => k !== me && t[k]) ? "Stranger typing..." : "";
-  }, () => {}));
+  typingRef = db.ref(`rooms/${id}/typing`);
+  typingRef.on('value', s => {
+    const t = partnerUid ? s.child(partnerUid).val() : false;
+    $('typing').textContent = t ? 'Stranger লিখছে...' : '';
+  });
 }
 
-function addMsg(text, who, key, status) {
-  const el = document.createElement("div");
-  el.className = "msg " + who;
-  el.textContent = text;
-  if (key) el.dataset.key = key;
-  if (who === "me") {
-    const t = document.createElement("span");
-    t.className = "tick";
-    t.textContent = ticks(status);
-    el.appendChild(t);
+function cleanupRoom() {
+  if (msgRef) msgRef.off();
+  if (typingRef) typingRef.off();
+  msgRef = null;
+  typingRef = null;
+  clearTimeout(typingTimer);
+  roomId = null;
+  partnerUid = null;
+  $('typing').textContent = '';
+}
+
+function leftByPartner() {
+  cleanupRoom();
+  sys('Stranger chat থেকে চলে গেছে। Next চাপলে নতুন কারো সাথে কথা বলুন।');
+  setStatus('Stranger চলে গেছে');
+}
+
+async function endChat() {
+  const id = roomId;
+  const p = partnerUid;
+  if (id) {
+    cleanupRoom();
+    db.ref('userRoom/' + uid).onDisconnect().cancel();
+    if (p) db.ref('userRoom/' + p).onDisconnect().cancel();
+    db.ref('rooms/' + id).onDisconnect().cancel();
+
+    await db.ref('rooms/' + id).remove();
+    await db.ref('userRoom/' + uid).remove();
+    if (p) await db.ref('userRoom/' + p).remove();
   }
-  $("log").appendChild(el);
-  $("log").scrollTop = $("log").scrollHeight;
+  enterQueue();
 }
 
-function detachChat() {
-  chatOffs.forEach(off => off());
-  chatOffs = [];
-  if (presenceOff) { presenceOff(); presenceOff = null; }
-  clearTimeout(typingTimeout);
-  attachedId = null;
-  chatId = null;
-  partnerId = null;
-  $("typing").textContent = "";
+// ---------- Typing ----------
+function setTyping(v) {
+  if (!roomId) return;
+  db.ref(`rooms/${roomId}/typing/${uid}`).set(v).catch(() => {});
 }
+$('txt').addEventListener('input', () => {
+  if (!roomId) return;
+  setTyping(true);
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => setTyping(false), 1500);
+});
 
-// Partner chole gele auto notun stranger khunjbe
-function partnerLeft() {
-  if (!attachedId) return;
-  detachChat();
-  remove(ref(db, `userChat/${me}`)).catch(() => {});
-  sys("Stranger chole geche. Notun stranger khunjchi...");
-  setStatus("Searching...");
-  setInputs(false);
-  setTimeout(() => startSearch(), 800);
-}
-
-async function endChat({ report = false, block = false } = {}) {
-  const id = chatId;
-  const partner = partnerId;
-  if (!id) return;
-  detachChat();
-
+// ---------- Block ----------
+async function blockPartner() {
+  if (!roomId || !partnerUid) return alert('Block করার মতো কেউ নেই');
+  if (!confirm('এই stranger কে block করবেন? এরপর এর সাথে আর কখনো match হবে না।')) return;
+  const p = partnerUid;
+  blocked.add(p);
   try {
-    if (report) {
-      const msgs = await get(ref(db, `chats/${id}/messages`));
-      await set(push(ref(db, "reports")), {
-        chatId: id,
-        reporter: me,
-        reported: partner || "",
-        messages: msgs.val() || {},
-        createdAt: Date.now()
-      });
-    }
-    if (block && partner) {
-      await set(ref(db, `blocks/${me}/${partner}`), true);
-      await set(ref(db, `blockedBy/${partner}/${me}`), true);
-    }
-    await remove(ref(db, `chats/${id}`)).catch(() => {});
-    await remove(ref(db, `userChat/${me}`)).catch(() => {});
-    if (partner) await remove(ref(db, `userChat/${partner}`)).catch(() => {});
+    await db.ref(`blocks/${uid}/${p}`).set(true);
+    await db.ref(`blockedBy/${p}/${uid}`).set(true);
   } catch (e) {
-    toast("Kichu ekta problem hoyeche");
+    alert('Block করা যায়নি: ' + e.message);
+    return;
   }
+  alert('Block করা হয়েছে');
+  await endChat();
 }
 
-// ===== 10. Sending & typing =====
-function sendTyping() {
-  if (!chatId) return;
-  const id = chatId;
-  set(ref(db, `chats/${id}/typing/${me}`), true).catch(() => {});
-  clearTimeout(typingTimeout);
-  typingTimeout = setTimeout(() => {
-    set(ref(db, `chats/${id}/typing/${me}`), false).catch(() => {});
-  }, 1500);
+// ---------- Report ----------
+async function reportChat() {
+  if (!roomId) return;
+  if (!confirm('এই stranger কে report করবেন? Chat টি admin review এর জন্য save হবে।')) return;
+
+  const snap = await db.ref(`rooms/${roomId}/messages`).once('value');
+  const msgs = [];
+  snap.forEach(c => { msgs.push(c.val()); });
+
+  await db.ref('reports').push({
+    reporter: uid,
+    reported: partnerUid,
+    roomId: roomId,
+    messages: msgs,
+    ts: TS
+  });
+  alert('Report করা হয়েছে, ধন্যবাদ।');
+  await endChat();
 }
 
-async function send() {
-  const input = $("msg");
-  const text = input.value.trim();
-  if (!text || !chatId) return;
-  if (/https?:\/\/|www\.|\b\d{7,}\b/i.test(text)) return toast("Link ba number pathano jabe na");
-  if (Date.now() - lastSent < 700) return toast("Ektu dhire pathan");
+// ---------- Save chat ----------
+function saveChat() {
+  if (!chatLog.length) return alert('সেভ করার মতো কিছু নেই');
+  const blob = new Blob([chatLog.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'chat-' + Date.now() + '.txt';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
+// ---------- Send ----------
+$('inputbar').onsubmit = e => {
+  e.preventDefault();
+  const t = $('txt').value.trim();
+  if (!t || !roomId) return;
+  if (t.length > 500) return alert('Message খুব বড়');
+  if (BAD.test(t)) return alert('Link, ফোন নম্বর বা email পাঠানো যাবে না');
+  if (Date.now() - lastSent < 700) return alert('একটু ধীরে পাঠান');
   lastSent = Date.now();
-  input.value = "";
-  const id = chatId;
-  set(ref(db, `chats/${id}/typing/${me}`), false).catch(() => {});
-  await set(push(ref(db, `chats/${id}/messages`)), {
-    from: me, text, ts: Date.now(), status: "sent"
-  }).catch(() => toast("Message jaini, abar try korun"));
-}
-
-$("sendBtn").onclick = send;
-$("msg").addEventListener("keydown", e => { if (e.key === "Enter") send(); else sendTyping(); });
-$("msg").addEventListener("input", sendTyping);
-
-// ===== 11. Buttons =====
-$("menuBtn").onclick = () => $("menu").classList.toggle("hidden");
-
-$("nextBtn").onclick = async () => {
-  if (Date.now() - lastNext < 2000) return toast("Ektu wait korun");
-  lastNext = Date.now();
-  await endChat();
-  startSearch();
-};
-
-$("endBtn").onclick = async () => {
-  hideMenu();
-  await endChat();
-  sys("Chat ended.");
-  setStatus("Ended");
-  setInputs(false);
-};
-
-$("reportBtn").onclick = async () => {
-  hideMenu();
-  await endChat({ report: true });
-  sys("Report pathano hoyeche. Chat ended.");
-  setStatus("Ended");
-  setInputs(false);
-  toast("Reported");
-};
-
-$("blockBtn").onclick = async () => {
-  hideMenu();
-  await endChat({ block: true });
-  sys("Stranger block kora hoyeche. Chat ended.");
-  setStatus("Ended");
-  setInputs(false);
-  toast("Blocked");
+  clearTimeout(typingTimer);
+  setTyping(false);
+  db.ref(`rooms/${roomId}/messages`).push({ from: uid, text: t, ts: TS });
+  $('txt').value = '';
 };
 </script>
 </body>
