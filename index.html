@@ -16,27 +16,48 @@ html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--fg);height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;touch-action:manipulation}
 button{font-family:inherit}
 
-/* ---------- Start screen ---------- */
-#start{flex:1;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch}
+/* ---------- Full-screen background (Home only) ---------- */
 #bgLayer{position:fixed;inset:0;z-index:0;background:#0d1410 url('https://res.cloudinary.com/fpng2ghs/image/upload/v1797582837/file_000000002e288211b5a0bdce000d258f.png') center/cover no-repeat;display:block}
 #bgLayer::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,rgba(13,20,16,.35) 0%,rgba(13,20,16,.75) 60%,rgba(13,20,16,.92) 100%)}
-#start{position:relative;z-index:1}
+
+/* ---------- Start screen ---------- */
+#start{flex:1;display:flex;flex-direction:column;overflow:auto;-webkit-overflow-scrolling:touch;position:relative;z-index:1}
 .hero{position:relative;flex:none;display:flex;flex-direction:column;justify-content:flex-end;padding:48px 22px 18px;color:#fff;min-height:260px}
-#start .box{background:none;border:none;padding:0 4px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .hero-text{position:relative;z-index:1}
 .hero-badge{display:inline-block;margin-bottom:10px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;background:rgba(31,143,99,.9);padding:5px 11px;border-radius:20px;font-weight:600}
 .hero-title{margin:0;font-size:32px;font-weight:800;letter-spacing:.5px;line-height:1.15;text-shadow:0 2px 14px rgba(0,0,0,.55)}
 .hero-title span{color:#4fd69c}
 .hero-sub{margin-top:6px;font-size:14px;color:#d6efe4}
+
+/* ⋮ menu on Home */
+.hmenuWrap{position:absolute;top:12px;right:12px;z-index:5}
+.hmenuBtn{background:rgba(13,20,16,.6);border:none;color:#fff;width:40px;height:40px;border-radius:10px;font-size:20px;cursor:pointer;line-height:1}
+.hmenu{position:absolute;right:0;top:46px;background:var(--card);border:1px solid var(--line);border-radius:12px;width:220px;display:none;flex-direction:column;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.hmenu.open{display:flex}
+.hmenu button{background:none;border:none;color:var(--fg);text-align:left;padding:13px 12px;font-size:15px;border-radius:8px;cursor:pointer}
+.hmenu button:active{background:var(--muted)}
+
 .wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px 28px;text-align:center}
 .wrap h2{margin:0;font-size:16px;color:#f2fbf6;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.9)}
-
-.box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6}
-.inp{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--muted);color:var(--fg);font-size:16px;margin-top:8px;outline:none}
-.hint{display:block;font-size:12px;color:var(--sub);margin-top:6px}
-.err{color:var(--danger);font-size:13px;min-height:18px;max-width:380px;text-align:center}
+.box{width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6;background:none;border:none;padding:0 4px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9)}
+.inp{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--muted);color:var(--fg);font-size:16px;margin-top:8px;outline:none;text-shadow:none}
+.hint{display:block;font-size:12px;color:#e6f2ec;margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.9)}
+.err{color:#ff8a94;font-size:13px;min-height:18px;max-width:380px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .go{background:var(--accent);color:#fff;border:none;padding:15px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer}
 .go:disabled{opacity:.6}
+
+/* ---------- Feedback / Terms pages ---------- */
+.page{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column;overflow:hidden}
+.pagehead{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--card)}
+.pagehead b{font-size:16px}
+.back{background:var(--muted);border:none;color:var(--fg);width:38px;height:38px;border-radius:10px;font-size:18px;cursor:pointer}
+.pagebody{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:12px;width:100%;max-width:600px;margin:0 auto;-webkit-overflow-scrolling:touch}
+.pagebody p{margin:0;font-size:14px;line-height:1.6;color:var(--fg)}
+.pagebody h3{margin:12px 0 4px;font-size:15px}
+.pagebody ul{margin:0;padding-left:18px;font-size:14px;line-height:1.7}
+textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--muted);color:var(--fg);font-size:16px;font-family:inherit;resize:vertical;outline:none}
+.ok{color:var(--accent);font-size:14px;min-height:18px;font-weight:600}
+.pageerr{color:var(--danger);font-size:13px;min-height:18px}
 
 /* ---------- Chat screen ---------- */
 #chat{flex:1;display:none;flex-direction:column;min-height:0}
@@ -107,6 +128,13 @@ button{font-family:inherit}
 <!-- ============ START SCREEN ============ -->
 <div id="start">
   <header class="hero">
+    <div class="hmenuWrap">
+      <button class="hmenuBtn" onclick="toggleHMenu(event)" aria-label="Menu">⋮</button>
+      <div class="hmenu" id="hmenu">
+        <button onclick="openPage('feedbackPage')">Feedback</button>
+        <button onclick="openPage('termsPage')">Terms &amp; Conditions</button>
+      </div>
+    </div>
     <div class="hero-text">
       <span class="hero-badge">Rajshahi College</span>
       <h1 class="hero-title">Strangers <span>Chat</span></h1>
@@ -115,24 +143,81 @@ button{font-family:inherit}
   </header>
   <div class="wrap">
     <h2>Talk to one random stranger</h2>
-  <div class="box">
-    <b>নিয়মাবলী</b><br>
-    • শুধু রাজশাহী কলেজের শিক্ষার্থীরা ব্যবহার করতে পারবে<br>
-    • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
-    • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
-    • কোনো যৌন বিষয়বস্তু নয়<br>
-    • কোনো link, ফোন নম্বর বা email নয়<br>
-    • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
-    • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।<br>
-    • Start চাপলে আপনি এই নিয়মগুলো মেনে নিচ্ছেন বলে ধরা হবে।
+    <div class="box">
+      <b>নিয়মাবলী</b><br>
+      • শুধু রাজশাহী কলেজের শিক্ষার্থীরা ব্যবহার করতে পারবে<br>
+      • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
+      • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
+      • কোনো যৌন বিষয়বস্তু নয়<br>
+      • কোনো link, ফোন নম্বর বা email নয়<br>
+      • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
+      • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।<br>
+      • Start চাপলে আপনি এই নিয়মগুলো মেনে নিচ্ছেন বলে ধরা হবে।
+    </div>
+    <div class="box" id="idBox">
+      <b>শিক্ষার্থী ID</b>
+      <input id="sid" class="inp" placeholder="আপনার ID number লিখুন" autocomplete="off" inputmode="numeric" maxlength="20">
+      <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না।</span>
+    </div>
+    <div class="err" id="startErr"></div>
+    <button class="go" id="goBtn" onclick="start()">Start chatting</button>
   </div>
-  <div class="box" id="idBox">
-    <b>শিক্ষার্থী ID</b>
-    <input id="sid" class="inp" placeholder="আপনার ID number লিখুন" autocomplete="off" inputmode="numeric" maxlength="20">
-    <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না।</span>
+</div>
+
+<!-- ============ FEEDBACK PAGE ============ -->
+<div class="page" id="feedbackPage">
+  <div class="pagehead">
+    <button class="back" onclick="closePage('feedbackPage')" aria-label="Back">←</button>
+    <b>Feedback</b>
   </div>
-  <div class="err" id="startErr"></div>
-  <button class="go" id="goBtn" onclick="start()">Start chatting</button>
+  <div class="pagebody">
+    <p>সাইটটি উন্নত করতে সাহায্য করুন। কী কী সমস্যা face করছেন, আর আরও কী কী feature চান তা জানান।</p>
+    <textarea id="fbText" maxlength="1000" placeholder="আপনার feedback লিখুন..."></textarea>
+    <div class="pageerr" id="fbErr"></div>
+    <div class="ok" id="fbOk"></div>
+    <button class="go" id="fbSubmit" onclick="submitFeedback()">Submit</button>
+  </div>
+</div>
+
+<!-- ============ TERMS PAGE ============ -->
+<div class="page" id="termsPage">
+  <div class="pagehead">
+    <button class="back" onclick="closePage('termsPage')" aria-label="Back">←</button>
+    <b>Terms &amp; Conditions</b>
+  </div>
+  <div class="pagebody">
+    <h3>১. সেবার পরিচয়</h3>
+    <p>Two Strangers একটি text-only random chat সেবা। এখানে অপরিচিত মানুষের সাথে কথা হয়।</p>
+    <h3>২. যোগ্যতা</h3>
+    <ul>
+      <li>শুধু রাজশাহী কলেজের শিক্ষার্থীরা ব্যবহার করতে পারবে।</li>
+      <li>ব্যবহারকারীর বয়স ১৮ বা তার বেশি হতে হবে।</li>
+      <li>সঠিক শিক্ষার্থী ID দিতে হবে। ভুল বা অন্যের তথ্য দিলে সেবা বন্ধ হতে পারে।</li>
+    </ul>
+    <h3>৩. Student ID ও তথ্য</h3>
+    <ul>
+      <li>ID যাচাই শুধু সেবায় প্রবেশের জন্য। Feedback পাঠালে আপনার ID সাথে সংরক্ষিত হয়, যাতে কর্তৃপক্ষ প্রয়োজনে যোগাযোগ করতে পারে।</li>
+      <li>আপনার নাম, ফোন নম্বর বা ব্যক্তিগত ছবি এই সেবায় নেওয়া হয় না।</li>
+    </ul>
+    <h3>৪. Chat ও message</h3>
+    <ul>
+      <li>Chat শেষ হলে message সার্ভার থেকে মুছে যায়।</li>
+      <li>Report করা chat admin review এর জন্য সংরক্ষিত থাকে।</li>
+      <li>আপনি চাইলে নিজের device এ chat save করতে পারেন।</li>
+    </ul>
+    <h3>৫. নিষিদ্ধ আচরণ</h3>
+    <ul>
+      <li>হয়রানি, হুমকি, গালাগালি, ঘৃণামূলক বা যৌন বিষয়বস্তু।</li>
+      <li>Link, ফোন নম্বর, email বা সামাজিক মাধ্যমের ঠিকানা শেয়ার করা।</li>
+      <li>Spam, বিজ্ঞাপন, প্রতারণা বা বেআইনি কাজের প্রচার।</li>
+      <li>অন্যকে ভুল তথ্য দিয়ে বিভ্রান্ত করা বা কারো পরিচয় নিয়ে মিথ্যা বলা।</li>
+    </ul>
+    <h3>৬. Report, Block ও Ban</h3>
+    <p>নিয়ম ভঙ্গ করলে অন্য ব্যবহারকারী Report বা Block করতে পারেন। প্রমাণ পেলে কর্তৃপক্ষ আপনার অ্যাকাউন্ট ban করতে পারে।</p>
+    <h3>৭. নিরাপত্তা ও দায়বদ্ধতা</h3>
+    <p>অপরিচিত কারো সাথে কথা বলার সময় সতর্ক থাকুন। ব্যক্তিগত তথ্য, ছবি বা অর্থ শেয়ার করবেন না। Chat এর কোনো বিষয়বস্তুর জন্য সেবা প্রদানকারী দায়ী থাকবে না, তবে নিয়ম ভঙ্গের বিষয়ে ব্যবস্থা নেওয়া হবে।</p>
+    <h3>৮. নিয়মের পরিবর্তন</h3>
+    <p>প্রয়োজনে এই শর্তাবলী পরিবর্তন করা হতে পারে। পরিবর্তনের পর সেবা ব্যবহার চালিয়ে গেলে নতুন শর্ত মেনে নেওয়া ধরা হবে।</p>
   </div>
 </div>
 
@@ -218,7 +303,7 @@ const HEARTBEAT_MS = 15000;
 const STALE_MS = 120000;
 const RETRY_MS = 2000;
 const SESSION_MS = 24 * 60 * 60 * 1000;   // ২৪ ঘণ্টা
-const REGION = 'all';                      // এখন সবার জন্য একটাই queue
+const REGION = 'all';                      // সবার জন্য একটাই queue
 
 let uid = null, mode = 'idle';
 let roomId = null, partnerUid = null, lastPartner = null;
@@ -227,6 +312,7 @@ let queueCb = null, queueRef = null, userRoomRef = null, onlineRef = null;
 let heartbeatTimer = null, retryTimer = null;
 let lastSent = 0, typingTimer = null;
 let blocked = new Set();
+let blockedLoaded = false;
 let chatLog = [];
 let soundOn = localStorage.getItem('sound') !== 'off';
 
@@ -285,15 +371,66 @@ refreshToggleLabels();
 if (sessionValid()) $('idBox').style.display = 'none';
 $('sid').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 
-// ---------- Menu ----------
+// ---------- Menus ----------
 function toggleMenu(e) {
   e.stopPropagation();
   $('menu').classList.toggle('open');
 }
-document.addEventListener('click', () => $('menu').classList.remove('open'));
+function toggleHMenu(e) {
+  e.stopPropagation();
+  $('hmenu').classList.toggle('open');
+}
+document.addEventListener('click', () => {
+  $('menu').classList.remove('open');
+  $('hmenu').classList.remove('open');
+});
 $('menu').addEventListener('click', e => {
   if (e.target.tagName === 'BUTTON') $('menu').classList.remove('open');
 });
+
+// ---------- Feedback & Terms pages ----------
+function openPage(id) {
+  $('hmenu').classList.remove('open');
+  if (id === 'feedbackPage') {
+    $('fbErr').textContent = '';
+    $('fbOk').textContent = '';
+  }
+  $(id).style.display = 'flex';
+}
+function closePage(id) {
+  $(id).style.display = 'none';
+}
+
+async function submitFeedback() {
+  const errEl = $('fbErr');
+  const okEl = $('fbOk');
+  errEl.textContent = '';
+  okEl.textContent = '';
+
+  const text = $('fbText').value.trim();
+  const studentId = localStorage.getItem('ts_student');
+
+  if (!studentId) { errEl.textContent = 'Feedback দিতে আগে ID দিয়ে Start chatting করুন।'; return; }
+  if (text.length < 5) { errEl.textContent = 'একটু বিস্তারিত লিখুন।'; return; }
+
+  const btn = $('fbSubmit');
+  btn.disabled = true;
+  try {
+    await ensureAuth();
+    await db.ref('feedback').push({
+      uid: uid,
+      studentId: studentId,
+      text: text.slice(0, 1000),
+      ts: TS
+    });
+    $('fbText').value = '';
+    okEl.textContent = 'ধন্যবাদ! আপনার feedback পাঠানো হয়েছে।';
+  } catch (e) {
+    errEl.textContent = 'Feedback পাঠানো যায়নি: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
 
 // ---------- UI helpers ----------
 function scrollDown() { $('messages').scrollTop = $('messages').scrollHeight; }
@@ -370,7 +507,6 @@ function heartbeat() {
 }
 
 // ---------- Block list ----------
-let blockedLoaded = false;
 async function loadBlocks() {
   const [a, b] = await Promise.all([
     db.ref('blocks/' + uid).once('value'),
@@ -401,6 +537,7 @@ async function start() {
       return;
     }
     localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
+    localStorage.setItem('ts_student', raw.trim());
     $('idBox').style.display = 'none';
   }
 
