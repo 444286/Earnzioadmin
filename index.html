@@ -8,19 +8,14 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <style>
-:root{--bg:#0d1410;--card:#14201a;--fg:#e8f3ee;--muted:#22302a;--accent:#1f8f63;--line:#2d4a3c;--danger:#7a2e2e;--sub:#9fb8ab}
-body.light{--bg:#f3f7f5;--card:#ffffff;--fg:#14201a;--muted:#e2ebe6;--accent:#1f8f63;--line:#c9d9d0;--danger:#c0504d;--sub:#4b6358}
+:root{--bg:#0d1410;--card:#14201a;--fg:#e8f3ee;--muted:#22302a;--accent:#1f8f63;--line:#2d4a3c;--danger:#ff5d6c;--sub:#9fb8ab;--bubble:#4a5d54}
+body.light{--bg:#f3f7f5;--card:#ffffff;--fg:#14201a;--muted:#e2ebe6;--accent:#1f8f63;--line:#c9d9d0;--danger:#e0505e;--sub:#4b6358;--bubble:#dfe8e3}
 *{box-sizing:border-box}
-body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex;flex-direction:column}
-header{padding:10px 12px;background:var(--card);display:flex;flex-direction:column;gap:6px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
-#status{font-size:14px}
-#typing{font-size:12px;color:var(--sub);min-height:16px}
-.acts{display:flex;gap:6px;flex-wrap:wrap}
-.hbtn{background:var(--muted);color:var(--fg);border:none;padding:7px 11px;border-radius:8px;cursor:pointer;font-size:13px}
-.hbtn.red{background:var(--danger);color:#fff}
-.hbtn.accent{background:var(--accent);color:#fff}
-#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center}
+body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--fg);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+button{font-family:inherit}
+
+/* ---------- Start screen ---------- */
+#start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;overflow:auto}
 #start h1{margin:0;font-size:22px}
 .box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6}
 .regions{display:flex;gap:8px;margin:8px 0}
@@ -28,19 +23,62 @@ header{padding:10px 12px;background:var(--card);display:flex;flex-direction:colu
 .regions input{display:none}
 .regions input:checked + span{color:var(--accent);font-weight:bold}
 .go{background:var(--accent);color:#fff;border:none;padding:14px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer}
-#chat{flex:1;display:none;flex-direction:column;min-height:0}
-#messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+
+/* ---------- Chat screen ---------- */
+#chat{flex:1;display:none;flex-direction:column;min-height:0;position:relative}
+.topcard{margin:10px 12px 0;background:var(--card);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;position:relative}
+.logo{position:relative;width:44px;height:28px;flex:none}
+.logo i{position:absolute;top:0;width:28px;height:28px;border-radius:50%}
+.logo i:first-child{left:0;background:var(--accent)}
+.logo i:last-child{left:16px;background:var(--danger)}
+.ti{flex:1;min-width:0}
+.ti b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ti small{font-size:12px;color:var(--sub);display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.dots{background:var(--muted);border:none;color:var(--fg);width:36px;height:36px;border-radius:10px;font-size:20px;cursor:pointer;line-height:1}
+#typing{font-size:12px;color:var(--sub);min-height:18px;padding:4px 16px 0}
+
+.menu{position:absolute;right:12px;top:56px;background:var(--card);border:1px solid var(--line);border-radius:12px;min-width:230px;display:none;flex-direction:column;padding:6px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.menu.open{display:flex}
+.menu button{background:none;border:none;color:var(--fg);text-align:left;padding:12px 12px;font-size:15px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--muted)}
+.menu button.red{color:var(--danger)}
+.menu hr{border:none;border-top:1px solid var(--line);margin:4px 8px}
+
+#messages{flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
 .msg{max-width:75%;padding:8px 12px;border-radius:12px;word-wrap:break-word;color:#fff}
 .me{align-self:flex-end;background:var(--accent)}
-.them{align-self:flex-start;background:#4a5d54}
-.sys{align-self:center;opacity:.6;font-size:13px;text-align:center;color:var(--fg)}
-#inputbar{display:none;gap:8px;padding:12px;background:var(--card)}
-#txt{flex:1;padding:12px;border-radius:20px;border:none;background:var(--muted);color:var(--fg);font-size:15px;min-width:0}
-#inputbar button{background:var(--accent);color:#fff;border:none;border-radius:20px;padding:0 18px;font-size:15px;cursor:pointer}
+.them{align-self:flex-start;background:var(--bubble)}
+.sys{align-self:center;font-size:13px;text-align:center;color:var(--sub);padding:4px 0}
+
+.wait{text-align:center;color:var(--sub);padding:30px 16px;font-size:14px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp 0.9s linear infinite;vertical-align:middle;margin-right:6px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+.endcard{margin:0 auto 14px;background:var(--card);border-radius:14px;padding:16px;width:min(340px,calc(100% - 32px));display:none;flex-direction:column;gap:10px;text-align:center}
+.endcard b{font-size:15px}
+.row{display:flex;gap:8px}
+.row button{flex:1;padding:12px;border:none;border-radius:10px;background:var(--muted);color:var(--fg);cursor:pointer;font-size:14px}
+.row button.primary{background:var(--accent);color:#fff;font-weight:bold}
+.endcard .wide{width:100%;padding:12px;border:none;border-radius:10px;background:var(--muted);color:var(--fg);cursor:pointer;font-size:14px}
+
+.bottombar{display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--card);margin:0 10px 10px;border-radius:30px}
+.next{background:#eef6f2;color:#111;border:none;border-radius:20px;padding:10px 16px;font-weight:bold;cursor:pointer;font-size:14px;flex:none;display:none}
+#inputbar{display:none;flex:1;gap:8px;min-width:0;align-items:center}
+#txt{flex:1;padding:11px 14px;border-radius:20px;border:none;background:var(--muted);color:var(--fg);font-size:15px;min-width:0;outline:none}
+#inputbar button[type=submit]{background:var(--accent);color:#fff;border:none;border-radius:50%;width:40px;height:40px;font-size:16px;cursor:pointer;flex:none}
+
+/* ---------- Modal ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
+.modal{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:340px}
+.modal b{font-size:17px}
+.modal p{font-size:14px;color:var(--sub);line-height:1.5;margin:8px 0 14px}
+.modal .row button.danger{background:var(--danger);color:#fff;font-weight:bold}
 </style>
 </head>
 <body>
 
+<!-- ============ START SCREEN ============ -->
 <div id="start">
   <h1>Talk to one random stranger</h1>
   <div class="box">
@@ -65,28 +103,62 @@ header{padding:10px 12px;background:var(--card);display:flex;flex-direction:colu
   <button class="go" onclick="start()">Start chatting</button>
 </div>
 
+<!-- ============ CHAT SCREEN ============ -->
 <div id="chat">
-  <header>
-    <div class="top">
-      <span id="status">অপেক্ষা করা হচ্ছে...</span>
-      <div class="acts">
-        <button class="hbtn" id="themeBtn" onclick="toggleTheme()">🌙</button>
-        <button class="hbtn" id="soundBtn" onclick="toggleSound()">🔊</button>
-      </div>
+  <div class="topcard">
+    <div class="logo"><i></i><i></i></div>
+    <div class="ti">
+      <b id="title">Finding a stranger...</b>
+      <small><span class="dot"></span><span id="online">0</span> online</small>
     </div>
-    <div id="typing"></div>
-    <div class="acts">
-      <button class="hbtn accent" onclick="endChat()">Next</button>
-      <button class="hbtn" onclick="saveChat()">Save</button>
-      <button class="hbtn" onclick="blockPartner()">Block</button>
-      <button class="hbtn red" onclick="reportChat()">Report</button>
+    <button class="dots" onclick="toggleMenu(event)">⋮</button>
+
+    <div class="menu" id="menu">
+      <button class="need-conn" onclick="askLeave()">End chat</button>
+      <button class="need-conn red" onclick="reportChat()">Report stranger</button>
+      <button class="need-conn red" onclick="blockPartner()">Block stranger</button>
+      <button onclick="saveChat()">Save chat on this phone</button>
+      <hr>
+      <button id="soundBtn" onclick="toggleSound()">Sound: on</button>
+      <button id="themeBtn" onclick="toggleTheme()">Dark mode: on</button>
     </div>
-  </header>
+  </div>
+
+  <div id="typing"></div>
   <div id="messages"></div>
-  <form id="inputbar">
-    <input id="txt" autocomplete="off" placeholder="Message লিখুন..." maxlength="500">
-    <button type="submit">➤</button>
-  </form>
+
+  <div id="searching" class="wait">
+    <span class="spin"></span>Looking for someone to chat...
+  </div>
+
+  <div id="ended" class="endcard">
+    <b>Chat over. Talk to someone new?</b>
+    <div class="row">
+      <button onclick="goHome()">Home</button>
+      <button class="primary" onclick="newChat()">New chat</button>
+    </div>
+    <button class="wide" onclick="saveChat()">🔖 Save chat on this phone</button>
+  </div>
+
+  <div class="bottombar">
+    <button class="next" id="nextBtn" onclick="nextPressed()">Next</button>
+    <form id="inputbar">
+      <input id="txt" autocomplete="off" placeholder="Type a message" maxlength="500">
+      <button type="submit">➤</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ LEAVE CONFIRM ============ -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <b>Leave this chat?</b>
+    <p>The other person will see that you left. You cannot come back to this chat.</p>
+    <div class="row">
+      <button onclick="closeModal()">Stay</button>
+      <button class="danger" onclick="confirmLeave()">Leave chat</button>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -104,9 +176,9 @@ const auth = firebase.auth();
 const db = firebase.database();
 const TS = firebase.database.ServerValue.TIMESTAMP;
 
-let uid = null, region = 'bd';
+let uid = null, region = 'bd', mode = 'idle';
 let roomId = null, partnerUid = null, msgRef = null, typingRef = null;
-let queueCb = null, queueRef = null, userRoomRef = null;
+let queueCb = null, queueRef = null, userRoomRef = null, onlineRef = null;
 let lastSent = 0, typingTimer = null;
 let blocked = new Set();
 let chatLog = [];
@@ -117,19 +189,20 @@ const BAD = /(https?:\/\/|www\.|\.(com|net|org|xyz|bd|me|io)\b|\d{7,}|@)/i;
 
 // ---------- Theme & Sound ----------
 if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
-function updateThemeBtn() {
-  $('themeBtn').textContent = document.body.classList.contains('light') ? '🌙' : '☀️';
+function refreshToggleLabels() {
+  const light = document.body.classList.contains('light');
+  $('themeBtn').textContent = 'Dark mode: ' + (light ? 'off' : 'on');
+  $('soundBtn').textContent = 'Sound: ' + (soundOn ? 'on' : 'off');
 }
 function toggleTheme() {
   document.body.classList.toggle('light');
   localStorage.setItem('theme', document.body.classList.contains('light') ? 'light' : 'dark');
-  updateThemeBtn();
+  refreshToggleLabels();
 }
-function updateSoundBtn() { $('soundBtn').textContent = soundOn ? '🔊' : '🔇'; }
 function toggleSound() {
   soundOn = !soundOn;
   localStorage.setItem('sound', soundOn ? 'on' : 'off');
-  updateSoundBtn();
+  refreshToggleLabels();
 }
 function beep() {
   if (!soundOn) return;
@@ -143,10 +216,19 @@ function beep() {
     o.stop(ctx.currentTime + 0.12);
   } catch (e) {}
 }
-updateThemeBtn();
-updateSoundBtn();
+refreshToggleLabels();
 
-// ---------- Chat UI ----------
+// ---------- Menu ----------
+function toggleMenu(e) {
+  e.stopPropagation();
+  $('menu').classList.toggle('open');
+}
+document.addEventListener('click', () => $('menu').classList.remove('open'));
+$('menu').addEventListener('click', e => {
+  if (e.target.tagName === 'BUTTON') $('menu').classList.remove('open');
+});
+
+// ---------- UI helpers ----------
 function addMsg(text, cls) {
   const d = document.createElement('div');
   d.className = 'msg ' + cls;
@@ -159,11 +241,32 @@ function chat(text, who) {
   chatLog.push((who === 'me' ? 'আমি: ' : 'Stranger: ') + text);
 }
 function sys(t) {
-  $('messages').appendChild(Object.assign(document.createElement('div'), { className: 'sys', textContent: t }));
+  const d = document.createElement('div');
+  d.className = 'sys';
+  d.textContent = t;
+  $('messages').appendChild(d);
   $('messages').scrollTop = 1e9;
   chatLog.push('* ' + t);
 }
-function setStatus(t) { $('status').textContent = t; }
+
+const TITLES = {
+  idle: 'Two Strangers',
+  searching: 'Finding a stranger...',
+  connected: 'Chatting with a stranger',
+  ended: 'Chat ended'
+};
+function setMode(m, customTitle) {
+  mode = m;
+  const connected = m === 'connected';
+  document.querySelectorAll('.need-conn').forEach(el => el.style.display = connected ? '' : 'none');
+  $('searching').style.display = m === 'searching' ? 'block' : 'none';
+  $('ended').style.display = m === 'ended' ? 'flex' : 'none';
+  $('inputbar').style.display = connected ? 'flex' : 'none';
+  $('nextBtn').style.display = (connected || m === 'ended') ? 'block' : 'none';
+  $('nextBtn').textContent = m === 'ended' ? 'New chat' : 'Next';
+  $('title').textContent = customTitle || TITLES[m];
+  if (!connected) $('typing').textContent = '';
+}
 
 // ---------- Block list ----------
 async function loadBlocks() {
@@ -180,13 +283,18 @@ async function start() {
   region = document.querySelector('input[name=region]:checked').value;
   $('start').style.display = 'none';
   $('chat').style.display = 'flex';
-  $('inputbar').style.display = 'flex';
 
   const cred = await auth.signInAnonymously();
   uid = cred.user.uid;
 
   const ban = await db.ref('bans/' + uid).once('value');
   if (ban.exists()) { alert('আপনাকে ban করা হয়েছে'); location.reload(); return; }
+
+  // Online counter
+  db.ref('online/' + uid).set(true);
+  db.ref('online/' + uid).onDisconnect().remove();
+  onlineRef = db.ref('online');
+  onlineRef.on('value', s => { $('online').textContent = s.numChildren(); });
 
   listenUserRoom();
   enterQueue();
@@ -201,18 +309,18 @@ function listenUserRoom() {
   });
 }
 
+// ---------- Queue ----------
 async function enterQueue() {
-  await loadBlocks();
-  setStatus('Stranger খোঁজা হচ্ছে...');
+  setMode('searching');
   $('messages').innerHTML = '';
-  $('typing').textContent = '';
   chatLog = [];
+  await loadBlocks();
 
   const me = db.ref(`queue/${region}/${uid}`);
   me.set({ ts: TS });
   me.onDisconnect().remove();
 
-  if (queueCb) queueRef.off('value', queueCb);
+  if (queueCb && queueRef) queueRef.off('value', queueCb);
   queueRef = db.ref(`queue/${region}`);
   queueCb = snap => {
     if (!roomId && snap.hasChild(uid)) tryMatch();
@@ -220,6 +328,13 @@ async function enterQueue() {
   queueRef.on('value', queueCb);
 }
 
+function cancelQueue() {
+  if (queueCb && queueRef) queueRef.off('value', queueCb);
+  queueCb = null;
+  if (uid) db.ref(`queue/${region}/${uid}`).remove();
+}
+
+// Atomic claim: একজন partner queue থেকে সরানো হয়, দুজন একসাথে match হয়
 async function tryMatch() {
   if (roomId) return;
   let partner = null;
@@ -243,9 +358,11 @@ async function tryMatch() {
   }
 }
 
+// ---------- Connected ----------
 async function joinRoom(id) {
   roomId = id;
-  if (queueCb) queueRef.off('value', queueCb);
+  if (queueCb && queueRef) queueRef.off('value', queueCb);
+  queueCb = null;
   db.ref(`queue/${region}/${uid}`).remove();
 
   const mem = await db.ref(`rooms/${id}/members`).once('value');
@@ -258,8 +375,8 @@ async function joinRoom(id) {
 
   $('messages').innerHTML = '';
   chatLog = [];
-  setStatus('Stranger connected 🟢');
-  sys('আপনি একজন stranger এর সাথে যুক্ত হয়েছেন। সতর্ক থাকুন।');
+  setMode('connected');
+  sys('You are now chatting with a stranger. Say hi!');
   beep();
 
   msgRef = db.ref(`rooms/${id}/messages`);
@@ -289,24 +406,56 @@ function cleanupRoom() {
 
 function leftByPartner() {
   cleanupRoom();
-  sys('Stranger chat থেকে চলে গেছে। Next চাপলে নতুন কারো সাথে কথা বলুন।');
-  setStatus('Stranger চলে গেছে');
+  sys('Stranger chat থেকে চলে গেছে।');
+  setMode('ended', 'Stranger left');
+}
+
+// ---------- End / Next ----------
+function nextPressed() {
+  if (mode === 'ended') return newChat();
+  if (mode === 'connected') askLeave();
+}
+
+function askLeave() {
+  if (mode !== 'connected') return;
+  $('modal').style.display = 'flex';
+}
+function closeModal() { $('modal').style.display = 'none'; }
+function confirmLeave() {
+  closeModal();
+  endChat();
 }
 
 async function endChat() {
   const id = roomId;
   const p = partnerUid;
-  if (id) {
-    cleanupRoom();
-    db.ref('userRoom/' + uid).onDisconnect().cancel();
-    if (p) db.ref('userRoom/' + p).onDisconnect().cancel();
-    db.ref('rooms/' + id).onDisconnect().cancel();
+  if (!id) return;
+  cleanupRoom();
+  db.ref('userRoom/' + uid).onDisconnect().cancel();
+  if (p) db.ref('userRoom/' + p).onDisconnect().cancel();
+  db.ref('rooms/' + id).onDisconnect().cancel();
 
+  sys('You ended the chat.');
+  setMode('ended');
+
+  try {
     await db.ref('rooms/' + id).remove();
     await db.ref('userRoom/' + uid).remove();
     if (p) await db.ref('userRoom/' + p).remove();
-  }
+  } catch (e) {}
+}
+
+function newChat() {
+  $('messages').innerHTML = '';
   enterQueue();
+}
+
+function goHome() {
+  cancelQueue();
+  setMode('idle');
+  $('messages').innerHTML = '';
+  $('chat').style.display = 'none';
+  $('start').style.display = 'flex';
 }
 
 // ---------- Typing ----------
@@ -323,7 +472,7 @@ $('txt').addEventListener('input', () => {
 
 // ---------- Block ----------
 async function blockPartner() {
-  if (!roomId || !partnerUid) return alert('Block করার মতো কেউ নেই');
+  if (mode !== 'connected' || !partnerUid) return;
   if (!confirm('এই stranger কে block করবেন? এরপর এর সাথে আর কখনো match হবে না।')) return;
   const p = partnerUid;
   blocked.add(p);
@@ -334,13 +483,12 @@ async function blockPartner() {
     alert('Block করা যায়নি: ' + e.message);
     return;
   }
-  alert('Block করা হয়েছে');
   await endChat();
 }
 
 // ---------- Report ----------
 async function reportChat() {
-  if (!roomId) return;
+  if (mode !== 'connected' || !roomId) return;
   if (!confirm('এই stranger কে report করবেন? Chat টি admin review এর জন্য save হবে।')) return;
 
   const snap = await db.ref(`rooms/${roomId}/messages`).once('value');
@@ -372,8 +520,9 @@ function saveChat() {
 // ---------- Send ----------
 $('inputbar').onsubmit = e => {
   e.preventDefault();
+  if (mode !== 'connected' || !roomId) return;
   const t = $('txt').value.trim();
-  if (!t || !roomId) return;
+  if (!t) return;
   if (t.length > 500) return alert('Message খুব বড়');
   if (BAD.test(t)) return alert('Link, ফোন নম্বর বা email পাঠানো যাবে না');
   if (Date.now() - lastSent < 700) return alert('একটু ধীরে পাঠান');
