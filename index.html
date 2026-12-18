@@ -112,6 +112,9 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
 #inputbar button[type=submit]{background:var(--accent);color:#fff;border:none;border-radius:50%;width:42px;height:42px;font-size:16px;cursor:pointer;flex:none}
 #inputbar button[type=submit]:disabled{opacity:.4;cursor:not-allowed}
 
+.msgStatus{align-self:flex-end;font-size:12px;font-weight:600;color:var(--sub);margin-top:-4px;margin-right:4px}
+.msgStatus.seen{color:var(--accent)}
+
 /* ---------- Modal ---------- */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
 .modal{background:var(--card);border-radius:16px;padding:18px;width:100%;max-width:340px}
@@ -321,6 +324,7 @@ let lastSent = 0, typingTimer = null;
 let blocked = new Set();
 let blockedLoaded = false;
 let chatLog = [];
+let msgState = {}, msgEls = {}, lastMineId = null, pendingSeen = new Set();
 let soundOn = localStorage.getItem('sound') !== 'off';
 
 const $ = id => document.getElementById(id);
@@ -620,6 +624,34 @@ document.addEventListener('visibilitychange', () => {
   if (mode === 'searching') enterQueue();
 });
 
+// Partner এর message seen হিসেবে চিহ্নিত করা (শুধু chat পেজ সামনে থাকলে)
+function markSeen(key) {
+  if (!roomId) return;
+  db.ref(`rooms/${roomId}/messages/${key}/seen`).set(true).catch(() => {});
+}
+
+// শেষ নিজের message এর নিচে Sent / Seen দেখানো
+function renderStatus() {
+  const old = $('msgStatus');
+  if (old) old.remove();
+  if (!lastMineId || !msgEls[lastMineId] || !msgState[lastMineId]) return;
+  const st = msgState[lastMineId];
+  const text = st.seen ? 'Seen' : (st.sent ? 'Sent' : '');
+  if (!text) return;
+  const d = document.createElement('div');
+  d.id = 'msgStatus';
+  d.className = 'msgStatus' + (st.seen ? ' seen' : '');
+  d.textContent = text;
+  msgEls[lastMineId].after(d);
+}
+
+// Tab সামনে এলে বাকি সব unseen message seen হবে
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !roomId) return;
+  pendingSeen.forEach(k => markSeen(k));
+  pendingSeen.clear();
+});
+
 async function abandonRoom(id) {
   const m = await db.ref(`rooms/${id}/members`).once('value');
   const members = Object.keys(m.val() || {});
@@ -724,11 +756,33 @@ async function joinRoom(id) {
   sys('You are now chatting with a stranger. Say hi!');
   beep();
 
+  msgState = {}; msgEls = {}; lastMineId = null; pendingSeen = new Set();
+
   msgRef = db.ref(`rooms/${id}/messages`);
   msgRef.on('child_added', s => {
+    const key = s.key;
     const m = s.val();
-    if (m.from !== uid) beep();
-    chat(m.text, m.from === uid ? 'me' : 'them');
+    if (m.from === uid) {
+      msgState[key] = msgState[key] || { sent: true, seen: false };
+      msgState[key].seen = !!m.seen;
+      chat(m.text, 'me');
+      msgEls[key] = $('messages').lastElementChild;
+      if (key === lastMineId) renderStatus();
+    } else {
+      beep();
+      chat(m.text, 'them');
+      msgEls[key] = $('messages').lastElementChild;
+      if (!document.hidden) markSeen(key);
+      else pendingSeen.add(key);
+    }
+  });
+  msgRef.on('child_changed', s => {
+    const m = s.val();
+    if (m.from === uid) {
+      msgState[s.key] = msgState[s.key] || { sent: true, seen: false };
+      msgState[s.key].seen = !!m.seen;
+      if (s.key === lastMineId) renderStatus();
+    }
   });
 
   typingRef = db.ref(`rooms/${id}/typing`);
@@ -876,7 +930,14 @@ $('inputbar').onsubmit = e => {
   lastSent = Date.now();
   clearTimeout(typingTimer);
   setTyping(false);
-  db.ref(`rooms/${roomId}/messages`).push({ from: uid, text: t, ts: TS });
+  const ref = db.ref(`rooms/${roomId}/messages`).push({ from: uid, text: t, ts: TS });
+  const key = ref.key;
+  lastMineId = key;
+  msgState[key] = msgState[key] || { sent: false, seen: false };
+  renderStatus();
+  ref.then(() => {
+    if (msgState[key]) { msgState[key].sent = true; renderStatus(); }
+  }).catch(() => {});
   $('txt').value = '';
 };
 </script>
