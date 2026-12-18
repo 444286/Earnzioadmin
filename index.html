@@ -20,11 +20,11 @@ button{font-family:inherit}
 #start{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;overflow:auto;-webkit-overflow-scrolling:touch}
 #start h1{margin:0;font-size:20px}
 .box{background:var(--card);border-radius:12px;padding:14px;width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6}
-.regions{display:flex;gap:8px;margin:8px 0}
-.regions label{flex:1;border:1px solid var(--line);border-radius:8px;padding:12px 8px;text-align:center;cursor:pointer;font-size:14px}
-.regions input{display:none}
-.regions input:checked + span{color:var(--accent);font-weight:bold}
+.inp{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--muted);color:var(--fg);font-size:16px;margin-top:8px;outline:none}
+.hint{display:block;font-size:12px;color:var(--sub);margin-top:6px}
+.err{color:var(--danger);font-size:13px;min-height:18px;max-width:380px;text-align:center}
 .go{background:var(--accent);color:#fff;border:none;padding:15px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer}
+.go:disabled{opacity:.6}
 
 /* ---------- Chat screen ---------- */
 #chat{flex:1;display:none;flex-direction:column;min-height:0}
@@ -94,24 +94,22 @@ button{font-family:inherit}
   <h1>Talk to one random stranger</h1>
   <div class="box">
     <b>নিয়মাবলী</b><br>
+    • শুধু রাজশাহী কলেজের শিক্ষার্থীরা ব্যবহার করতে পারবে<br>
     • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
     • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
     • কোনো যৌন বিষয়বস্তু নয়<br>
     • কোনো link, ফোন নম্বর বা email নয়<br>
     • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
-    • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।
+    • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।<br>
+    • Start চাপলে আপনি এই নিয়মগুলো মেনে নিচ্ছেন বলে ধরা হবে।
   </div>
-  <div class="box">
-    <b>কাদের সাথে কথা বলতে চান?</b>
-    <div class="regions">
-      <label><input type="radio" name="region" value="world"><span>🌍 Worldwide</span></label>
-      <label><input type="radio" name="region" value="bd" checked><span>🇧🇩 Only Bangladesh</span></label>
-    </div>
+  <div class="box" id="idBox">
+    <b>শিক্ষার্থী ID</b>
+    <input id="sid" class="inp" placeholder="আপনার ID number লিখুন" autocomplete="off" inputmode="numeric" maxlength="20">
+    <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না।</span>
   </div>
-  <label class="box" style="display:flex;gap:8px;align-items:center">
-    <input type="checkbox" id="agree" style="width:18px;height:18px;flex:none"> আমি ১৮+ এবং নিয়মে সম্মত
-  </label>
-  <button class="go" onclick="start()">Start chatting</button>
+  <div class="err" id="startErr"></div>
+  <button class="go" id="goBtn" onclick="start()">Start chatting</button>
 </div>
 
 <!-- ============ CHAT SCREEN ============ -->
@@ -191,11 +189,13 @@ const db = firebase.database();
 const TS = firebase.database.ServerValue.TIMESTAMP;
 
 // ---------- Tuning ----------
-const HEARTBEAT_MS = 15000;   // queue entry কতক্ষণ পর পর refresh হবে
-const STALE_MS = 120000;      // এর চেয়ে পুরনো queue entry মৃত ধরে বাদ
-const RETRY_MS = 2000;        // searching এর সময় matching কত ঘন ঘন চেষ্টা হবে
+const HEARTBEAT_MS = 15000;
+const STALE_MS = 120000;
+const RETRY_MS = 2000;
+const SESSION_MS = 24 * 60 * 60 * 1000;   // ২৪ ঘণ্টা
+const REGION = 'all';                      // এখন সবার জন্য একটাই queue
 
-let uid = null, region = 'bd', mode = 'idle';
+let uid = null, mode = 'idle';
 let roomId = null, partnerUid = null, lastPartner = null;
 let msgRef = null, typingRef = null;
 let queueCb = null, queueRef = null, userRoomRef = null, onlineRef = null;
@@ -207,6 +207,23 @@ let soundOn = localStorage.getItem('sound') !== 'off';
 
 const $ = id => document.getElementById(id);
 const BAD = /(https?:\/\/|www\.|\.(com|net|org|xyz|bd|me|io)\b|\d{7,}|@)/i;
+
+// ---------- Student ID verification (format check) ----------
+// নিয়ম ১: ID ঠিক ১০টি সংখ্যা
+// নিয়ম ২: প্রথম ৪ সংখ্যা একটি বৈধ সাল (2000 থেকে চলতি বছর পর্যন্ত)
+function verifyStudentId(raw) {
+  const id = (raw || '').trim();
+  if (!/^\d{10}$/.test(id)) return false;
+  const year = parseInt(id.slice(0, 4), 10);
+  const thisYear = new Date().getFullYear();
+  return year >= 2000 && year <= thisYear;
+}
+function sessionValid() {
+  try {
+    const s = JSON.parse(localStorage.getItem('ts_session') || 'null');
+    return !!s && s.until > Date.now();
+  } catch (e) { return false; }
+}
 
 // ---------- Theme & Sound ----------
 if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
@@ -238,6 +255,10 @@ function beep() {
   } catch (e) {}
 }
 refreshToggleLabels();
+
+// Session আছে হলে ID box লুকাও
+if (sessionValid()) $('idBox').style.display = 'none';
+$('sid').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 
 // ---------- Menu ----------
 function toggleMenu(e) {
@@ -278,7 +299,6 @@ const TITLES = {
   ended: 'Chat ended'
 };
 
-// সব UI state এক জায়গা থেকে নিয়ন্ত্রণ হয়
 function setMode(m, customTitle) {
   mode = m;
   const connected = m === 'connected';
@@ -303,12 +323,11 @@ function setMode(m, customTitle) {
   $('title').textContent = customTitle || TITLES[m];
   if (!connected) $('typing').textContent = '';
 
-  // শুধু searching এর সময় matching loop চলবে
   if (searching) startSearchLoops();
   else stopSearchLoops();
 }
 
-// ---------- Search loops (heartbeat + retry) ----------
+// ---------- Search loops ----------
 function startSearchLoops() {
   stopSearchLoops();
   heartbeatTimer = setInterval(heartbeat, HEARTBEAT_MS);
@@ -320,41 +339,69 @@ function stopSearchLoops() {
   heartbeatTimer = null;
   retryTimer = null;
 }
-// Queue entry এখনো আছে কিনা দেখে শুধু তখনই ts refresh করে
 function heartbeat() {
   if (mode !== 'searching' || !uid) return;
-  db.ref(`queue/${region}/${uid}`).transaction(v => v ? { ts: Date.now() } : undefined).catch(() => {});
+  db.ref(`queue/${REGION}/${uid}`).transaction(v => v ? { ts: Date.now() } : undefined).catch(() => {});
 }
 
 // ---------- Block list ----------
+let blockedLoaded = false;
 async function loadBlocks() {
   const [a, b] = await Promise.all([
     db.ref('blocks/' + uid).once('value'),
     db.ref('blockedBy/' + uid).once('value')
   ]);
   blocked = new Set([...Object.keys(a.val() || {}), ...Object.keys(b.val() || {})]);
+  blockedLoaded = true;
 }
 
 // ---------- Start ----------
+async function ensureAuth() {
+  if (uid) return;
+  const cred = await auth.signInAnonymously();
+  uid = cred.user.uid;
+}
+
 async function start() {
-  if (!$('agree').checked) { alert('১৮+ এবং নিয়মে সম্মত হতে হবে'); return; }
-  region = document.querySelector('input[name=region]:checked').value;
+  const errEl = $('startErr');
+  errEl.textContent = '';
+  const btn = $('goBtn');
+
+  // Session না থাকলে ID যাচাই আবশ্যক
+  if (!sessionValid()) {
+    const raw = $('sid').value;
+    if (!raw.trim()) { errEl.textContent = 'ID number লিখুন'; return; }
+    if (!verifyStudentId(raw)) {
+      errEl.textContent = 'Student verification failed. Please check your information.';
+      return;
+    }
+    localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
+    $('idBox').style.display = 'none';
+  }
+
+  btn.disabled = true;
+  try {
+    await ensureAuth();
+    const ban = await db.ref('bans/' + uid).once('value');
+    if (ban.exists()) { alert('আপনাকে ban করা হয়েছে'); location.reload(); return; }
+    beginChatting();
+  } catch (e) {
+    errEl.textContent = 'সমস্যা হয়েছে: ' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+function beginChatting() {
   $('start').style.display = 'none';
   $('chat').style.display = 'flex';
   setMode('searching');
-
-  const cred = await auth.signInAnonymously();
-  uid = cred.user.uid;
-
-  const ban = await db.ref('bans/' + uid).once('value');
-  if (ban.exists()) { alert('আপনাকে ban করা হয়েছে'); location.reload(); return; }
 
   db.ref('online/' + uid).set(true);
   db.ref('online/' + uid).onDisconnect().remove();
   onlineRef = db.ref('online');
   onlineRef.on('value', s => { $('online').textContent = s.numChildren(); });
 
-  // Connection ফিরলে বা ছিঁড়লে সাথে সাথে matching চেষ্টা
   db.ref('.info/connected').on('value', s => {
     if (s.val() && mode === 'searching') enterQueue();
   });
@@ -363,7 +410,6 @@ async function start() {
   enterQueue();
 }
 
-// Tab সামনে এলে connection জোর করে আবার চালু ও queue আবার সক্রিয়
 document.addEventListener('visibilitychange', () => {
   if (document.hidden || !uid) return;
   try { db.goOnline(); } catch (e) {}
@@ -382,21 +428,18 @@ function listenUserRoom() {
 // ---------- Queue ----------
 async function enterQueue() {
   if (!uid || roomId) return;
-
-  // আগে থেকেই room এ থাকলে আবার queue তে যাবে না
   const ur = await db.ref('userRoom/' + uid).once('value');
   if (ur.exists() || roomId) return;
 
   if (mode !== 'searching') setMode('searching');
-  if (!$('messages').childElementCount) { /* খালি থাকুক */ }
   await loadBlocks();
 
-  const me = db.ref(`queue/${region}/${uid}`);
+  const me = db.ref(`queue/${REGION}/${uid}`);
   me.set({ ts: Date.now() });
   me.onDisconnect().remove();
 
   if (queueCb && queueRef) queueRef.off('value', queueCb);
-  queueRef = db.ref(`queue/${region}`);
+  queueRef = db.ref(`queue/${REGION}`);
   queueCb = snap => {
     if (!roomId && snap.hasChild(uid)) tryMatch();
   };
@@ -407,20 +450,18 @@ async function enterQueue() {
 function cancelQueue() {
   if (queueCb && queueRef) queueRef.off('value', queueCb);
   queueCb = null;
-  if (uid) db.ref(`queue/${region}/${uid}`).remove();
+  if (uid) db.ref(`queue/${REGION}/${uid}`).remove();
 }
 
-// Atomic claim: stale entry বাদ, আগের partner এড়িয়ে চেষ্টা, তারপর দুজন একসাথে match
 async function tryMatch() {
-  if (roomId || mode !== 'searching' || !queueRef) return;
+  if (roomId || mode !== 'searching' || !queueRef || !blockedLoaded) return;
   let partner = null;
   const now = Date.now();
 
   const res = await queueRef.transaction(q => {
     partner = null;
-    if (!q || !q[uid]) return;              // আমি queue তে নেই → abort
+    if (!q || !q[uid]) return;
 
-    // মৃত বা পুরনো entry সরিয়ে দাও
     Object.keys(q).forEach(k => {
       if (k === uid) return;
       const e = q[k];
@@ -428,7 +469,7 @@ async function tryMatch() {
     });
 
     const fresh = Object.keys(q).filter(k => k !== uid && !blocked.has(k));
-    if (!fresh.length) return q;            // শুধু cleanup commit হবে
+    if (!fresh.length) return q;
 
     const notLast = fresh.filter(k => k !== lastPartner);
     const pool = notLast.length ? notLast : fresh;
@@ -452,7 +493,7 @@ async function joinRoom(id) {
   roomId = id;
   if (queueCb && queueRef) queueRef.off('value', queueCb);
   queueCb = null;
-  db.ref(`queue/${region}/${uid}`).remove();
+  db.ref(`queue/${REGION}/${uid}`).remove();
 
   const mem = await db.ref(`rooms/${id}/members`).once('value');
   partnerUid = Object.keys(mem.val() || {}).find(k => k !== uid) || null;
@@ -546,6 +587,7 @@ function goHome() {
   $('messages').innerHTML = '';
   $('chat').style.display = 'none';
   $('start').style.display = 'flex';
+  $('idBox').style.display = sessionValid() ? 'none' : 'block';
 }
 
 // ---------- Typing ----------
