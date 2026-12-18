@@ -352,8 +352,8 @@ const RE_EMAIL = /[\w.+-]+\s?(?:@|\(at\))\s?[\w-]+(?:\.[\w-]+)+/gi;
 const RE_HANDLE = /@\w{2,}/g;
 const RE_URL = /(?:https?:\/\/|www\.)\S+/gi;
 const RE_DOMAIN = /\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|xyz|bd|me|io|info|co|app|link|ly|gl|tv|site|online)\b(?:\/\S*)?/gi;
-// ৭ বা তার বেশি digit (ইংরেজি ও বাংলা), space/dash সহ
-const RE_PHONE = /\+?[0-9০-৯](?:[\s\-().]*[0-9০-৯]){6,}/g;
+// ৪ বা তার বেশি digit (ইংরেজি ও বাংলা), মাঝে space/dash/dot/comma ইত্যাদি (সর্বোচ্চ ৩টি চিহ্ন) থাকলেও ধরবে
+const RE_PHONE = /\+?[0-9০-৯](?:[^\p{L}\p{N}]{0,3}[0-9০-৯]){3,}/gu;
 
 function maskSensitive(text) {
   return String(text || '')
@@ -362,6 +362,50 @@ function maskSensitive(text) {
     .replace(RE_DOMAIN, MASK)
     .replace(RE_HANDLE, MASK)
     .replace(RE_PHONE, MASK);
+}
+
+// ---------- Auto-hide: ভেঙে ভেঙে পাঠানো digit (একাধিক message মিলিয়ে) ----------
+// একই sender এর শেষ ২ মিনিটের message এর মোট digit ৪টি বা তার বেশি হলে
+// ওই সব message এর digit লুকিয়ে যাবে (আগের message গুলোও)
+const DIGIT_LIMIT = 4;
+const DIGIT_WINDOW_MS = 2 * 60 * 1000;
+let digitTrack = {};   // sender uid -> [{ n, ts, el, log, who, hidden }]
+
+function countDigits(s) { return (String(s).match(/[0-9০-৯]/g) || []).length; }
+function maskDigits(s) { return String(s).replace(/[0-9০-৯]+/g, MASK); }
+
+function trackDigits(sender, text) {
+  const now = Date.now();
+  const list = digitTrack[sender] = (digitTrack[sender] || []).filter(e => now - e.ts < DIGIT_WINDOW_MS);
+  const n = countDigits(text);
+  if (!n) return { text, entry: null };
+
+  const entry = { n, ts: now, el: null, log: -1, who: '', hidden: false };
+  list.push(entry);
+  const total = list.reduce((a, e) => a + e.n, 0);
+
+  if (total >= DIGIT_LIMIT) {
+    // আগের message গুলোর digit ও লুকিয়ে দাও
+    list.forEach(e => {
+      if (e.hidden || !e.el) return;
+      e.el.textContent = maskDigits(e.el.textContent);
+      if (e.log >= 0) chatLog[e.log] = (e.who === 'me' ? 'আমি: ' : 'Stranger: ') + e.el.textContent;
+      e.hidden = true;
+    });
+    entry.hidden = true;
+    return { text: maskDigits(text), entry };
+  }
+  return { text, entry };
+}
+
+function showTracked(m, who) {
+  const r = trackDigits(m.from, maskSensitive(m.text));
+  chat(r.text, who);
+  if (r.entry) {
+    r.entry.el = $('messages').lastElementChild;
+    r.entry.log = chatLog.length - 1;
+    r.entry.who = who;
+  }
 }
 
 // ---------- Student ID verification (format check) ----------
@@ -825,7 +869,7 @@ async function joinRoom(id) {
   sys('You are now chatting with a stranger. Say hi!');
   beep();
 
-  msgState = {}; msgEls = {}; lastMineId = null; pendingSeen = new Set();
+  msgState = {}; msgEls = {}; lastMineId = null; pendingSeen = new Set(); digitTrack = {};
 
   msgRef = db.ref(`rooms/${id}/messages`);
   msgRef.on('child_added', s => {
@@ -834,12 +878,12 @@ async function joinRoom(id) {
     if (m.from === uid) {
       msgState[key] = msgState[key] || { sent: true, seen: false };
       msgState[key].seen = !!m.seen;
-      chat(maskSensitive(m.text), 'me');
+      showTracked(m, 'me');
       msgEls[key] = $('messages').lastElementChild;
       if (key === lastMineId) renderStatus();
     } else {
       beep();
-      chat(maskSensitive(m.text), 'them');
+      showTracked(m, 'them');
       msgEls[key] = $('messages').lastElementChild;
       if (!document.hidden) markSeen(key);
       else pendingSeen.add(key);
