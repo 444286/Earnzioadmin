@@ -325,7 +325,7 @@ let blocked = new Set();
 let blockedLoaded = false;
 let chatLog = [];
 let msgState = {}, msgEls = {}, lastMineId = null, pendingSeen = new Set();
-let soundOn = localStorage.getItem('sound') !== 'off';
+let soundOn = localStorage.getItem('sound') === 'on';
 
 const $ = id => document.getElementById(id);
 const BAD = /(https?:\/\/|www\.|\.(com|net|org|xyz|bd|me|io)\b|\d{7,}|@)/i;
