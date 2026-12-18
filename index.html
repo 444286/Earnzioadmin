@@ -157,7 +157,7 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
     <div class="box" id="idBox">
       <b>শিক্ষার্থী ID</b>
       <input id="sid" class="inp" placeholder="আপনার ID number লিখুন" autocomplete="off" inputmode="numeric" maxlength="20">
-      <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না।</span>
+      <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না। Feedback এও এই ID ব্যবহার হবে।</span>
     </div>
     <div class="err" id="startErr"></div>
     <button class="go" id="goBtn" onclick="start()">Start chatting</button>
@@ -335,6 +335,13 @@ function sessionValid() {
     return !!s && s.until > Date.now();
   } catch (e) { return false; }
 }
+function storedStudentId() {
+  return localStorage.getItem('ts_student') || null;
+}
+// ID box কখন দেখাবে: session নেই, অথবা session আছে কিন্তু ID সংরক্ষিত নেই
+function updateIdBoxVisibility() {
+  $('idBox').style.display = (sessionValid() && storedStudentId()) ? 'none' : 'block';
+}
 
 // ---------- Theme & Sound ----------
 if (localStorage.getItem('theme') === 'light') document.body.classList.add('light');
@@ -367,8 +374,7 @@ function beep() {
 }
 refreshToggleLabels();
 
-// Session আছে হলে ID box লুকাও
-if (sessionValid()) $('idBox').style.display = 'none';
+updateIdBoxVisibility();
 $('sid').addEventListener('keydown', e => { if (e.key === 'Enter') start(); });
 
 // ---------- Menus ----------
@@ -401,6 +407,7 @@ function closePage(id) {
   $(id).style.display = 'none';
 }
 
+// আগে সংরক্ষিত ID দিয়ে সরাসরি submit হবে, আর কোনো ID লাগবে না
 async function submitFeedback() {
   const errEl = $('fbErr');
   const okEl = $('fbOk');
@@ -408,9 +415,12 @@ async function submitFeedback() {
   okEl.textContent = '';
 
   const text = $('fbText').value.trim();
-  const studentId = localStorage.getItem('ts_student');
+  const studentId = storedStudentId();
 
-  if (!studentId) { errEl.textContent = 'Feedback দিতে আগে ID দিয়ে Start chatting করুন।'; return; }
+  if (!studentId) {
+    errEl.textContent = 'Feedback দিতে আগে Home পেজে ID দিয়ে একবার Start chatting করুন।';
+    return;
+  }
   if (text.length < 5) { errEl.textContent = 'একটু বিস্তারিত লিখুন।'; return; }
 
   const btn = $('fbSubmit');
@@ -528,17 +538,19 @@ async function start() {
   errEl.textContent = '';
   const btn = $('goBtn');
 
-  // Session না থাকলে ID যাচাই আবশ্যক
-  if (!sessionValid()) {
+  // ID সংরক্ষিত না থাকলে (নতুন session বা পুরনো session) ID যাচাই করে সংরক্ষণ করো
+  if (!sessionValid() || !storedStudentId()) {
     const raw = $('sid').value;
     if (!raw.trim()) { errEl.textContent = 'ID number লিখুন'; return; }
     if (!verifyStudentId(raw)) {
       errEl.textContent = 'Student verification failed. Please check your information.';
       return;
     }
-    localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
+    if (!sessionValid()) {
+      localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
+    }
     localStorage.setItem('ts_student', raw.trim());
-    $('idBox').style.display = 'none';
+    updateIdBoxVisibility();
   }
 
   btn.disabled = true;
@@ -761,7 +773,7 @@ function goHome() {
   $('chat').style.display = 'none';
   $('bgLayer').style.display = 'block';
   $('start').style.display = 'flex';
-  $('idBox').style.display = sessionValid() ? 'none' : 'block';
+  updateIdBoxVisibility();
 }
 
 // ---------- Typing ----------
