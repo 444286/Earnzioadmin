@@ -160,7 +160,7 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
       • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
       • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
       • কোনো যৌন বিষয়বস্তু নয়<br>
-      • কোনো link, ফোন নম্বর বা email নয়<br>
+      • Link, ফোন নম্বর বা email পাঠালে স্বয়ংক্রিয়ভাবে লুকিয়ে যাবে<br>
       • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
       • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।<br>
       • Start চাপলে আপনি এই নিয়মগুলো মেনে নিচ্ছেন বলে ধরা হবে।
@@ -226,7 +226,7 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
     <h3>৫. নিষিদ্ধ আচরণ</h3>
     <ul>
       <li>হয়রানি, হুমকি, গালাগালি, ঘৃণামূলক বা যৌন বিষয়বস্তু।</li>
-      <li>Link, ফোন নম্বর, email বা সামাজিক মাধ্যমের ঠিকানা শেয়ার করা।</li>
+      <li>Link, ফোন নম্বর, email বা সামাজিক মাধ্যমের ঠিকানা শেয়ার করার চেষ্টা করা। এগুলো পাঠালে স্বয়ংক্রিয়ভাবে লুকিয়ে যায়।</li>
       <li>Spam, বিজ্ঞাপন, প্রতারণা বা বেআইনি কাজের প্রচার।</li>
       <li>অন্যকে ভুল তথ্য দিয়ে বিভ্রান্ত করা বা কারো পরিচয় নিয়ে মিথ্যা বলা।</li>
     </ul>
@@ -345,6 +345,24 @@ let soundOn = localStorage.getItem('sound') === 'on';
 
 const $ = id => document.getElementById(id);
 const BAD = /(https?:\/\/|www\.|\.(com|net|org|xyz|bd|me|io)\b|\d{7,}|@)/i;
+
+// ---------- Auto-hide: link, phone, email ----------
+const MASK = '••••••';
+const RE_EMAIL = /[\w.+-]+\s?(?:@|\(at\))\s?[\w-]+(?:\.[\w-]+)+/gi;
+const RE_HANDLE = /@\w{2,}/g;
+const RE_URL = /(?:https?:\/\/|www\.)\S+/gi;
+const RE_DOMAIN = /\b[\w-]+(?:\.[\w-]+)*\.(?:com|net|org|xyz|bd|me|io|info|co|app|link|ly|gl|tv|site|online)\b(?:\/\S*)?/gi;
+// ৭ বা তার বেশি digit (ইংরেজি ও বাংলা), space/dash সহ
+const RE_PHONE = /\+?[0-9০-৯](?:[\s\-().]*[0-9০-৯]){6,}/g;
+
+function maskSensitive(text) {
+  return String(text || '')
+    .replace(RE_EMAIL, MASK)
+    .replace(RE_URL, MASK)
+    .replace(RE_DOMAIN, MASK)
+    .replace(RE_HANDLE, MASK)
+    .replace(RE_PHONE, MASK);
+}
 
 // ---------- Student ID verification (format check) ----------
 // নিয়ম ১: ID ঠিক ১০টি সংখ্যা
@@ -816,12 +834,12 @@ async function joinRoom(id) {
     if (m.from === uid) {
       msgState[key] = msgState[key] || { sent: true, seen: false };
       msgState[key].seen = !!m.seen;
-      chat(m.text, 'me');
+      chat(maskSensitive(m.text), 'me');
       msgEls[key] = $('messages').lastElementChild;
       if (key === lastMineId) renderStatus();
     } else {
       beep();
-      chat(m.text, 'them');
+      chat(maskSensitive(m.text), 'them');
       msgEls[key] = $('messages').lastElementChild;
       if (!document.hidden) markSeen(key);
       else pendingSeen.add(key);
@@ -976,13 +994,14 @@ $('inputbar').onsubmit = e => {
   const t = $('txt').value.trim();
   if (!t) return;
   if (t.length > 500) return alert('Message খুব বড়');
-  if (BAD.test(t)) return alert('Link, ফোন নম্বর বা email পাঠানো যাবে না');
-  if (containsBadWord(t)) { showWarn(); return; }
+  // Link / ফোন / email আর block হবে না, বরং auto-hide হবে
+  const safe = maskSensitive(t);
+  if (containsBadWord(safe)) { showWarn(); return; }
   if (Date.now() - lastSent < 700) return alert('একটু ধীরে পাঠান');
   lastSent = Date.now();
   clearTimeout(typingTimer);
   setTyping(false);
-  const ref = db.ref(`rooms/${roomId}/messages`).push({ from: uid, text: t, ts: TS });
+  const ref = db.ref(`rooms/${roomId}/messages`).push({ from: uid, text: safe, ts: TS });
   const key = ref.key;
   lastMineId = key;
   msgState[key] = msgState[key] || { sent: false, seen: false };
