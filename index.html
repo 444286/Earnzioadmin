@@ -116,6 +116,9 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
 
 .msgStatus{align-self:flex-end;font-size:12px;font-weight:600;color:var(--sub);margin-top:-4px;margin-right:4px}
 .msgStatus.seen{color:var(--accent)}
+.warnCard{display:none;margin:0 10px 8px;background:rgba(255,93,108,.12);border:1px solid rgba(255,93,108,.55);color:var(--fg);border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5;cursor:pointer}
+.warnCard b{display:block;color:var(--danger);font-size:15px;margin-bottom:4px}
+.warnCard .warnCount{font-size:12px;color:var(--sub);margin-top:6px}
 
 /* ---------- Modal ---------- */
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:50;padding:20px}
@@ -277,6 +280,12 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
     <button class="wide" onclick="saveChat()">🔖 Save chat on this phone</button>
   </div>
 
+  <div class="warnCard" id="warnCard" onclick="this.style.display='none'">
+    <b>Message পাঠানো হয়নি</b>
+    <span id="warnText">এই message এ অশালীন শব্দ আছে। সম্মানজনক ভাষায় কথা বলুন।</span>
+    <div class="warnCount" id="warnCount"></div>
+  </div>
+
   <div class="bottombar">
     <button class="next" id="nextBtn" onclick="nextPressed()" disabled>Next</button>
     <form id="inputbar">
@@ -331,6 +340,7 @@ let blocked = new Set();
 let blockedLoaded = false;
 let chatLog = [];
 let msgState = {}, msgEls = {}, lastMineId = null, pendingSeen = new Set();
+let badWords = [], strikes = Number(localStorage.getItem('ts_strikes') || 0), warnTimer = null;
 let soundOn = localStorage.getItem('sound') === 'on';
 
 const $ = id => document.getElementById(id);
@@ -618,6 +628,10 @@ function beginChatting() {
     if (s.val() && mode === 'searching') enterQueue();
   });
 
+  db.ref('badwords').on('value', s => {
+    badWords = Object.values(s.val() || {}).map(normText).filter(Boolean);
+  });
+
   listenUserRoom();
   enterQueue();
 }
@@ -627,6 +641,39 @@ document.addEventListener('visibilitychange', () => {
   try { db.goOnline(); } catch (e) {}
   if (mode === 'searching') enterQueue();
 });
+
+// ---------- Bad word filter (admin panel থেকে নিয়ন্ত্রিত) ----------
+// লেখা normalize: ছোট হাতের, বিশেষ চিহ্ন বাদ, একই অক্ষরের বেশি পুনরাবৃত্তি ১টিতে
+function normText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/[\u200B-\u200D\uFEFF]/g, '')
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/(.)\1{2,}/gu, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+function containsBadWord(text) {
+  const n = normText(text);
+  if (!n) return false;
+  const padded = ' ' + n + ' ';
+  const squash = n.replace(/\s/g, '');
+  return badWords.some(w => {
+    if (padded.includes(' ' + w + ' ')) return true;
+    // অক্ষর আলাদা করে লিখে ফাঁকি দেওয়া ধরার জন্য (শুধু দীর্ঘ শব্দে, ভুল ধরা কমাতে)
+    const ws = w.replace(/\s/g, '');
+    return ws.length >= 4 && squash.includes(ws);
+  });
+}
+function showWarn() {
+  strikes++;
+  localStorage.setItem('ts_strikes', String(strikes));
+  $('warnCount').textContent = 'সতর্কতা: ' + strikes + ' বার';
+  $('warnCard').style.display = 'block';
+  clearTimeout(warnTimer);
+  warnTimer = setTimeout(() => { $('warnCard').style.display = 'none'; }, 7000);
+}
 
 // Partner এর message seen হিসেবে চিহ্নিত করা (শুধু chat পেজ সামনে থাকলে)
 function markSeen(key) {
@@ -930,6 +977,7 @@ $('inputbar').onsubmit = e => {
   if (!t) return;
   if (t.length > 500) return alert('Message খুব বড়');
   if (BAD.test(t)) return alert('Link, ফোন নম্বর বা email পাঠানো যাবে না');
+  if (containsBadWord(t)) { showWarn(); return; }
   if (Date.now() - lastSent < 700) return alert('একটু ধীরে পাঠান');
   lastSent = Date.now();
   clearTimeout(typingTimer);
