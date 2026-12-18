@@ -38,13 +38,18 @@ button{font-family:inherit}
 .hmenu button:active{background:var(--muted)}
 
 .wrap{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px 28px;text-align:center}
-.wrap h2{margin:0;font-size:16px;color:#f2fbf6;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .box{width:100%;max-width:380px;text-align:left;font-size:14px;line-height:1.6;background:none;border:none;padding:0 4px;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.9)}
 .inp{width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--muted);color:var(--fg);font-size:16px;margin-top:8px;outline:none;text-shadow:none}
 .hint{display:block;font-size:12px;color:#e6f2ec;margin-top:6px;text-shadow:0 1px 4px rgba(0,0,0,.9)}
 .err{color:#ff8a94;font-size:13px;min-height:18px;max-width:380px;text-align:center;text-shadow:0 1px 4px rgba(0,0,0,.9)}
-.go{background:var(--accent);color:#fff;border:none;padding:15px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer}
-.go:disabled{opacity:.6}
+
+/* Start button with inline loading spinner */
+.go{background:var(--accent);color:#fff;border:none;padding:15px;border-radius:12px;width:100%;max-width:380px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px}
+.go:disabled{opacity:.6;cursor:wait}
+.go .btnSpin{display:none;width:18px;height:18px;border:2.5px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+.go.loading .btnSpin{display:inline-block}
+.go.loading{opacity:1}
+@keyframes sp{to{transform:rotate(360deg)}}
 
 /* ---------- Feedback / Terms pages ---------- */
 .page{position:fixed;inset:0;z-index:70;background:var(--bg);display:none;flex-direction:column;overflow:hidden}
@@ -89,7 +94,6 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
 
 #searching{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:10px;text-align:center;color:var(--sub);font-size:15px;padding:20px;pointer-events:none}
 .spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:sp .9s linear infinite}
-@keyframes sp{to{transform:rotate(360deg)}}
 .cancelBtn{pointer-events:auto;margin-top:8px;background:var(--muted);color:var(--fg);border:none;padding:10px 28px;border-radius:20px;font-size:14px;cursor:pointer}
 
 .endcard{margin:0 12px 10px;background:var(--card);border-radius:14px;padding:14px;display:none;flex-direction:column;gap:10px;text-align:center;flex:none}
@@ -146,18 +150,23 @@ textarea{width:100%;min-height:180px;padding:12px;border-radius:12px;border:1px 
       <b>নিয়মাবলী</b><br>
       • শুধু রাজশাহী কলেজের শিক্ষার্থীরা ব্যবহার করতে পারবে<br>
       • আপনাকে ১৮ বা তার বেশি বয়সী হতে হবে<br>
-      • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয় বা অশ্লীল কথা নয়।<br>
+      • কোনো হয়রানি, হুমকি বা ঘৃণামূলক কথা নয়<br>
+      • কোনো যৌন বিষয়বস্তু নয়<br>
       • কোনো link, ফোন নম্বর বা email নয়<br>
       • Spam, বিজ্ঞাপন বা illegal কিছু নয়<br>
+      • Chat শেষ হলে message মুছে যাবে। Report করা chat admin review এর জন্য রাখা হবে।<br>
       • Start চাপলে আপনি এই নিয়মগুলো মেনে নিচ্ছেন বলে ধরা হবে।
     </div>
     <div class="box" id="idBox">
       <b>শিক্ষার্থী ID</b>
       <input id="sid" class="inp" placeholder="আপনার ID number লিখুন" autocomplete="off" inputmode="numeric" maxlength="20">
-      
+      <span class="hint">ID যাচাই হলে ২৪ ঘণ্টা পর্যন্ত আবার ID লাগবে না। Feedback এও এই ID ব্যবহার হবে।</span>
     </div>
     <div class="err" id="startErr"></div>
-    <button class="go" id="goBtn" onclick="start()">Start chatting</button>
+    <button class="go" id="goBtn" onclick="start()">
+      <span class="btnSpin"></span>
+      <span id="goTxt">Start chatting</span>
+    </button>
   </div>
 </div>
 
@@ -300,7 +309,8 @@ const HEARTBEAT_MS = 15000;
 const STALE_MS = 120000;
 const RETRY_MS = 2000;
 const SESSION_MS = 24 * 60 * 60 * 1000;   // ২৪ ঘণ্টা
-const REGION = 'all';                      // সবার জন্য একটাই queue
+const START_TIMEOUT_MS = 15000;            // Start এ সংযোগ এর সময়সীমা
+const REGION = 'all';
 
 let uid = null, mode = 'idle';
 let roomId = null, partnerUid = null, lastPartner = null;
@@ -335,9 +345,23 @@ function sessionValid() {
 function storedStudentId() {
   return localStorage.getItem('ts_student') || null;
 }
-// ID box কখন দেখাবে: session নেই, অথবা session আছে কিন্তু ID সংরক্ষিত নেই
+// ID box কখন দেখাবে: session নেই, অথবা ID সংরক্ষিত নেই
 function updateIdBoxVisibility() {
   $('idBox').style.display = (sessionValid() && storedStudentId()) ? 'none' : 'block';
+}
+
+// ---------- Start button loading state ----------
+function setGoLoading(on, text) {
+  const b = $('goBtn');
+  b.disabled = on;
+  b.classList.toggle('loading', on);
+  $('goTxt').textContent = on ? (text || 'একটু অপেক্ষা করুন...') : 'Start chatting';
+}
+function withTimeout(p, ms) {
+  return Promise.race([
+    p,
+    new Promise((_, rej) => setTimeout(() => rej(new Error('Network ধীর। একটু পরে আবার চেষ্টা করুন।')), ms))
+  ]);
 }
 
 // ---------- Theme & Sound ----------
@@ -404,7 +428,7 @@ function closePage(id) {
   $(id).style.display = 'none';
 }
 
-// আগে সংরক্ষিত ID দিয়ে সরাসরি submit হবে, আর কোনো ID লাগবে না
+// সংরক্ষিত ID দিয়ে সরাসরি submit হবে
 async function submitFeedback() {
   const errEl = $('fbErr');
   const okEl = $('fbOk');
@@ -423,7 +447,7 @@ async function submitFeedback() {
   const btn = $('fbSubmit');
   btn.disabled = true;
   try {
-    await ensureAuth();
+    await withTimeout(ensureAuth(), START_TIMEOUT_MS);
     await db.ref('feedback').push({
       uid: uid,
       studentId: studentId,
@@ -533,33 +557,41 @@ async function ensureAuth() {
 async function start() {
   const errEl = $('startErr');
   errEl.textContent = '';
-  const btn = $('goBtn');
+  if (mode !== 'idle' && $('chat').style.display === 'flex') return;
 
-  // ID সংরক্ষিত না থাকলে (নতুন session বা পুরনো session) ID যাচাই করে সংরক্ষণ করো
-  if (!sessionValid() || !storedStudentId()) {
-    const raw = $('sid').value;
-    if (!raw.trim()) { errEl.textContent = 'ID number লিখুন'; return; }
-    if (!verifyStudentId(raw)) {
+  const needsId = !(sessionValid() && storedStudentId());
+  let rawId = null;
+
+  // ID দরকার হলে আগে format যাচাই (এখনো কিছু সংরক্ষণ হচ্ছে না)
+  if (needsId) {
+    rawId = $('sid').value;
+    if (!rawId.trim()) { errEl.textContent = 'ID number লিখুন'; return; }
+    if (!verifyStudentId(rawId)) {
       errEl.textContent = 'Student verification failed. Please check your information.';
       return;
     }
-    if (!sessionValid()) {
-      localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
-    }
-    localStorage.setItem('ts_student', raw.trim());
-    updateIdBoxVisibility();
   }
 
-  btn.disabled = true;
+  setGoLoading(true, 'সংযোগ হচ্ছে...');
   try {
-    await ensureAuth();
-    const ban = await db.ref('bans/' + uid).once('value');
+    await withTimeout(ensureAuth(), START_TIMEOUT_MS);
+    const ban = await withTimeout(db.ref('bans/' + uid).once('value'), START_TIMEOUT_MS);
     if (ban.exists()) { alert('আপনাকে ban করা হয়েছে'); location.reload(); return; }
+
+    // সব ঠিক থাকলে তখনই session ও ID সংরক্ষণ হবে
+    if (needsId) {
+      if (!sessionValid()) {
+        localStorage.setItem('ts_session', JSON.stringify({ until: Date.now() + SESSION_MS }));
+      }
+      localStorage.setItem('ts_student', rawId.trim());
+      updateIdBoxVisibility();
+    }
+
     beginChatting();
   } catch (e) {
     errEl.textContent = 'সমস্যা হয়েছে: ' + e.message;
   } finally {
-    btn.disabled = false;
+    setGoLoading(false);
   }
 }
 
