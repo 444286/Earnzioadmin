@@ -28,7 +28,6 @@ button{font-family:inherit}
 
 /* ---------- Chat screen ---------- */
 #chat{flex:1;display:none;flex-direction:column;min-height:0}
-
 .topcard{margin:8px 10px 0;background:var(--card);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;position:relative;flex:none}
 .logo{position:relative;width:44px;height:28px;flex:none}
 .logo i{position:absolute;top:0;width:28px;height:28px;border-radius:50%}
@@ -48,7 +47,6 @@ button{font-family:inherit}
 .menu button.red{color:var(--danger)}
 .menu hr{border:none;border-top:1px solid var(--line);margin:4px 8px}
 
-/* Main area: messages + centered searching state */
 .main{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
 #messages{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}
 .msg{max-width:78%;padding:9px 12px;border-radius:14px;word-wrap:break-word;overflow-wrap:anywhere;color:#fff;font-size:15px;line-height:1.4}
@@ -67,8 +65,7 @@ button{font-family:inherit}
 .row button.primary{background:var(--accent);color:#fff;font-weight:bold}
 .endcard .wide{width:100%;padding:12px;border:none;border-radius:10px;background:var(--muted);color:var(--fg);cursor:pointer;font-size:14px}
 
-/* Bottom bar: always visible */
-.bottombar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card);border-radius:0}
+.bottombar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--card)}
 .next{background:#eef6f2;color:#111;border:none;border-radius:20px;padding:10px 14px;font-weight:bold;cursor:pointer;font-size:14px;flex:none}
 .next:disabled{opacity:.4;cursor:not-allowed}
 #inputbar{flex:1;display:flex;gap:8px;min-width:0;align-items:center}
@@ -142,7 +139,6 @@ button{font-family:inherit}
 
   <div class="main">
     <div id="messages"></div>
-
     <div id="searching">
       <div class="spin"></div>
       <div>Looking for someone to chat...</div>
@@ -194,9 +190,16 @@ const auth = firebase.auth();
 const db = firebase.database();
 const TS = firebase.database.ServerValue.TIMESTAMP;
 
+// ---------- Tuning ----------
+const HEARTBEAT_MS = 15000;   // queue entry কতক্ষণ পর পর refresh হবে
+const STALE_MS = 120000;      // এর চেয়ে পুরনো queue entry মৃত ধরে বাদ
+const RETRY_MS = 2000;        // searching এর সময় matching কত ঘন ঘন চেষ্টা হবে
+
 let uid = null, region = 'bd', mode = 'idle';
-let roomId = null, partnerUid = null, msgRef = null, typingRef = null;
+let roomId = null, partnerUid = null, lastPartner = null;
+let msgRef = null, typingRef = null;
 let queueCb = null, queueRef = null, userRoomRef = null, onlineRef = null;
+let heartbeatTimer = null, retryTimer = null;
 let lastSent = 0, typingTimer = null;
 let blocked = new Set();
 let chatLog = [];
@@ -286,7 +289,6 @@ function setMode(m, customTitle) {
   $('searching').style.display = searching ? 'flex' : 'none';
   $('ended').style.display = ended ? 'flex' : 'none';
 
-  // Input ও Send সবসময় দেখা যাবে, কিন্তু connected না হওয়া পর্যন্ত disabled
   $('txt').disabled = !connected;
   $('sendBtn').disabled = !connected;
   if (connected) $('txt').placeholder = 'Message লিখুন...';
@@ -294,13 +296,34 @@ function setMode(m, customTitle) {
   else $('txt').placeholder = 'Stranger পেলে লিখতে পারবেন';
   if (!connected) $('txt').value = '';
 
-  // Next: searching এর সময় disabled, connected বা ended হলে enabled
   const nb = $('nextBtn');
   nb.disabled = searching || m === 'idle';
   nb.textContent = ended ? 'New chat' : 'Next';
 
   $('title').textContent = customTitle || TITLES[m];
   if (!connected) $('typing').textContent = '';
+
+  // শুধু searching এর সময় matching loop চলবে
+  if (searching) startSearchLoops();
+  else stopSearchLoops();
+}
+
+// ---------- Search loops (heartbeat + retry) ----------
+function startSearchLoops() {
+  stopSearchLoops();
+  heartbeatTimer = setInterval(heartbeat, HEARTBEAT_MS);
+  retryTimer = setInterval(() => { if (mode === 'searching') tryMatch(); }, RETRY_MS);
+}
+function stopSearchLoops() {
+  clearInterval(heartbeatTimer);
+  clearInterval(retryTimer);
+  heartbeatTimer = null;
+  retryTimer = null;
+}
+// Queue entry এখনো আছে কিনা দেখে শুধু তখনই ts refresh করে
+function heartbeat() {
+  if (mode !== 'searching' || !uid) return;
+  db.ref(`queue/${region}/${uid}`).transaction(v => v ? { ts: Date.now() } : undefined).catch(() => {});
 }
 
 // ---------- Block list ----------
@@ -331,9 +354,21 @@ async function start() {
   onlineRef = db.ref('online');
   onlineRef.on('value', s => { $('online').textContent = s.numChildren(); });
 
+  // Connection ফিরলে বা ছিঁড়লে সাথে সাথে matching চেষ্টা
+  db.ref('.info/connected').on('value', s => {
+    if (s.val() && mode === 'searching') enterQueue();
+  });
+
   listenUserRoom();
   enterQueue();
 }
+
+// Tab সামনে এলে connection জোর করে আবার চালু ও queue আবার সক্রিয়
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !uid) return;
+  try { db.goOnline(); } catch (e) {}
+  if (mode === 'searching') enterQueue();
+});
 
 function listenUserRoom() {
   userRoomRef = db.ref('userRoom/' + uid);
@@ -346,13 +381,18 @@ function listenUserRoom() {
 
 // ---------- Queue ----------
 async function enterQueue() {
-  setMode('searching');
-  $('messages').innerHTML = '';
-  chatLog = [];
+  if (!uid || roomId) return;
+
+  // আগে থেকেই room এ থাকলে আবার queue তে যাবে না
+  const ur = await db.ref('userRoom/' + uid).once('value');
+  if (ur.exists() || roomId) return;
+
+  if (mode !== 'searching') setMode('searching');
+  if (!$('messages').childElementCount) { /* খালি থাকুক */ }
   await loadBlocks();
 
   const me = db.ref(`queue/${region}/${uid}`);
-  me.set({ ts: TS });
+  me.set({ ts: Date.now() });
   me.onDisconnect().remove();
 
   if (queueCb && queueRef) queueRef.off('value', queueCb);
@@ -361,6 +401,7 @@ async function enterQueue() {
     if (!roomId && snap.hasChild(uid)) tryMatch();
   };
   queueRef.on('value', queueCb);
+  tryMatch();
 }
 
 function cancelQueue() {
@@ -369,16 +410,29 @@ function cancelQueue() {
   if (uid) db.ref(`queue/${region}/${uid}`).remove();
 }
 
-// Atomic claim: একজন partner queue থেকে সরানো হয়, দুজন একসাথে match হয়
+// Atomic claim: stale entry বাদ, আগের partner এড়িয়ে চেষ্টা, তারপর দুজন একসাথে match
 async function tryMatch() {
-  if (roomId) return;
+  if (roomId || mode !== 'searching' || !queueRef) return;
   let partner = null;
+  const now = Date.now();
+
   const res = await queueRef.transaction(q => {
     partner = null;
-    if (!q || !q[uid]) return;
-    const others = Object.keys(q).filter(k => k !== uid && !blocked.has(k));
-    if (!others.length) return;
-    partner = others[Math.floor(Math.random() * others.length)];
+    if (!q || !q[uid]) return;              // আমি queue তে নেই → abort
+
+    // মৃত বা পুরনো entry সরিয়ে দাও
+    Object.keys(q).forEach(k => {
+      if (k === uid) return;
+      const e = q[k];
+      if (!e || !e.ts || now - e.ts > STALE_MS) delete q[k];
+    });
+
+    const fresh = Object.keys(q).filter(k => k !== uid && !blocked.has(k));
+    if (!fresh.length) return q;            // শুধু cleanup commit হবে
+
+    const notLast = fresh.filter(k => k !== lastPartner);
+    const pool = notLast.length ? notLast : fresh;
+    partner = pool[Math.floor(Math.random() * pool.length)];
     delete q[uid];
     delete q[partner];
     return q;
@@ -402,6 +456,7 @@ async function joinRoom(id) {
 
   const mem = await db.ref(`rooms/${id}/members`).once('value');
   partnerUid = Object.keys(mem.val() || {}).find(k => k !== uid) || null;
+  lastPartner = partnerUid;
 
   db.ref('userRoom/' + uid).onDisconnect().remove();
   if (partnerUid) db.ref('userRoom/' + partnerUid).onDisconnect().remove();
